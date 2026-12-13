@@ -8,4 +8,4 @@ COPY templates templates
 COPY static static
 COPY frontend frontend
 USER 10001
-CMD ["sh","-c","exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60 wsgi:app"]
+CMD ["sh","-c","exec gunicorn --preload --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60 wsgi:app"]

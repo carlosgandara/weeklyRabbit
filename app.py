@@ -20,8 +20,12 @@ from reports import reports
 load_local()
 app = Flask(__name__)
 production = os.getenv("REQUIRE_EXISTING_DATABASE") == "1"
-if production and (not os.getenv("DATABASE_URL") or len(os.getenv("SECRET_KEY","")) < 32):
-    raise RuntimeError("Set DATABASE_URL and a strong SECRET_KEY before deployment")
+if production:
+    missing = [key for key in ("DATABASE_URL", "SECRET_KEY") if not os.getenv(key, "").strip()]
+    if missing:
+        raise RuntimeError("Missing service variables: " + ", ".join(missing))
+    if len(os.environ["SECRET_KEY"].strip()) < 32:
+        raise RuntimeError("SECRET_KEY must contain at least 32 characters")
 app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
                   SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
                   SESSION_COOKIE_SECURE=production, SESSION_COOKIE_SAMESITE="Lax",
@@ -32,7 +36,17 @@ app.register_blueprint(backups)
 app.register_blueprint(reports)
 if production:
     with app.app_context():
-        verify()
+        try:
+            verify()
+        except Exception as error:
+            code = getattr(error, "pgcode", None)
+            if code in ("42P01", "3F000"):
+                reason = "Weekly Rabbit tables missing. Verify the database name and schema."
+            elif code == "42501":
+                reason = "The database role lacks required permissions."
+            else:
+                reason = "Check DATABASE_URL, connectivity and the initialized schema."
+            raise RuntimeError(f"Storage check failed ({type(error).__name__}). {reason}") from None
 
 
 @app.get("/static/schedule.js", endpoint="static_schedule")

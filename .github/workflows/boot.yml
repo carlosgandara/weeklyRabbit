@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build release image
@@ -30,7 +30,7 @@ jobs:
           docker run --rm --network wr-ci -e DATABASE_URL -e REQUIRE_EXISTING_DATABASE=0 weekly-rabbit:test python storage.py init
           docker run -d --network wr-ci --name web -p 127.0.0.1:8181:8181 -e PORT=8181 -e SECRET_KEY -e DATABASE_URL weekly-rabbit:test
           trap 'docker logs web' EXIT
-          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8181/health | grep -q '"ok":true'
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors --max-time 8 http://127.0.0.1:8181/health | grep -q '"ok":true'
           curl -fsS http://127.0.0.1:8181/account/login | grep -q 'Sign in'
           curl -fsS http://127.0.0.1:8181/static/schedule.js | grep -q weeklyPreview
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8181/)" = 303
