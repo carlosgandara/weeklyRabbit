@@ -1,6 +1,6 @@
 # Weekly Rabbit repository instructions
 
-Weekly Rabbit is a separate local prototype. Keep its code, data and deployments independent of Happi Rabbit.
+Weekly Rabbit is an independent account-based application. Keep its code, data and deployments independent of Happi Rabbit.
 
 ## Weekly goals
 
@@ -14,7 +14,7 @@ Weekly Rabbit is a separate local prototype. Keep its code, data and deployments
 - Before proposing, adding, or changing activity icons, review the full picker, including all existing rabbit artwork and emojis. Compare what each choice represents. Different labels or artwork can still represent the same activity, as with Rabbit driving and the Car emoji. Reuse the existing choice when it already serves the purpose. Review the full resulting picker again before release.
 - Report existing overlaps with the exact choices and the proposed resolution. Get the user's approval before removing, replacing, or hiding an existing choice or changing saved selections. When the user asks why something happened, answer the question. Treat an explanation request as permission to investigate only.
 
-- Keep the application entry point small. Separate authentication, timers, dashboard and reporting, imports and exports, and external provider integrations by responsibility. Keep routes focused on request validation, authorization, and responses. Put reusable business rules in the module that owns them.
+- Keep the application entry point small. Separate authentication, goal tracking, dashboard and reporting, imports and exports, and external provider integrations by responsibility. Keep routes focused on request validation, authorization, and responses. Put reusable business rules in the module that owns them.
 - Keep browser source in `frontend/`, templates in `templates/`, static assets in `static/`, tests in `tests/`, and technical or operational documentation in `docs/`. Keep provider deployment settings outside application logic. Move code in small, reviewable changes and update imports, build configuration, and documentation together.
 - Track source, dependency manifests and lockfiles, and reproducible build configuration. Keep virtual environments, caches, generated bundles, temporary output, local databases, backups, and secret files out of Git. Remove legacy tracked build artifacts from the index in a focused cleanup while preserving local copies and Git history.
 - Enforce authorization and validation on the server. Design writes and migrations to preserve existing records, handle concurrent use, and recover cleanly from failure. Keep credentials and private account data out of logs, diagnostics, and test fixtures.
@@ -30,3 +30,11 @@ Weekly Rabbit is a separate local prototype. Keep its code, data and deployments
 - When evaluating a decision, explain the facts that matter, why they matter, what can go wrong, what evidence would change the answer, and what to do in each likely case. Give a concrete example when needed. Use facts and documents already provided. Distinguish verified facts from assumptions and ask only for information that materially changes the work.
 - When the user points out an omission, supply the missing detail or fix it. Skip self-blame, repeated summaries, and explanations of the assistant's process. Before replying, check that all parts are addressed and the user can act without another chat. Keep simple answers short.
 
+
+## Weekly Rabbit release rules
+
+- Keep Weekly Rabbit independent of Timer Tracker. Use this repository, its own environment and its own database. The prototype snapshot is historical only.
+- Keep Dashboard, Goals, Journal, Accomplishments and You distinct. Preserve the constraints in docs/goal-rules.md. Keep data entry short and avoid unrelated UI changes.
+- Treat brainstorming as discussion. Do not change the product based on a question alone.
+- Use the account owner for every read, write, report and backup. Require CSRF checks for writes. Preserve the difference between performed and scheduled dates.
+- Never log authentication secrets, personal data or database URLs. Never commit .env files, databases, backups or credentials. Verify storage before deploying. Keep release evidence and follow docs/deployment.md.

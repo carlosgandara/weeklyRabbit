@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Goal report</h1><p>{{first}} through {{last}} · {{g.user.zone}} · Scheduled dates</p>
+<form method="get">
+<label>Period<select name="period">{% for value,title in [('week','This week'),('month','This month'),('year','This year'),('custom','Custom')] %}<option value="{{value}}" {% if value==period %}selected{% endif %}>{{title}}</option>{% endfor %}</select></label>
+<label>From<input type="date" name="start" value="{{first}}" onchange="this.form.period.value='custom'"></label>
+<label>Through<input type="date" name="end" value="{{last}}" onchange="this.form.period.value='custom'"></label>
+<button>Show report</button> <button name="csv">Download CSV</button> <button type="button" onclick="print()">Print / PDF</button></form>
+<section>{% for (name,unit),total in totals.items() %}<div class="row entry"><b>{{name}}</b>{{total|fmt('times' if unit=='once' else unit)}}</div>{% else %}No entries for this period.{% endfor %}</section>
+{% endblock %}

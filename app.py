@@ -1,4 +1,3 @@
-
 from contextlib import closing
 import secrets
 import os
@@ -12,9 +11,11 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from flask import Flask, abort, redirect, render_template, request, session, url_for
+from flask import send_from_directory, Flask, abort, redirect, render_template, request, session, url_for
 
 from config import load_local
+from backup import backups
+from reports import reports
 
 load_local()
 app = Flask(__name__)
@@ -27,9 +28,16 @@ app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
                   SESSION_COOKIE_NAME="weekly_rabbit", MAX_CONTENT_LENGTH=8388608,
                   PERMANENT_SESSION_LIFETIME=timedelta(days=7))
 app.register_blueprint(accounts)
+app.register_blueprint(backups)
+app.register_blueprint(reports)
 if production:
     with app.app_context():
         verify()
+
+
+@app.get("/static/schedule.js", endpoint="static_schedule")
+def schedule_script():
+    return send_from_directory("frontend","schedule.js")
 
 
 @app.get("/health")
@@ -259,4 +267,3 @@ if __name__ == "__main__":
     with app.app_context():
         verify()
     app.run(host="127.0.0.1", port=5178)
-

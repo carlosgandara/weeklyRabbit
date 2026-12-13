@@ -117,4 +117,3 @@ if __name__ == "__main__":
             setup()
         verify()
         print("Weekly Rabbit schema verified")
-

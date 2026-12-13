@@ -45,7 +45,7 @@ def signed_in(user):
 
 @accounts.before_app_request
 def protect():
-    if request.endpoint in ("static","health"):
+    if request.endpoint in ("static","static_schedule","health"):
         return
     token = session.setdefault("token", secrets.token_hex(24))
     if request.method == "POST" and request.form.get("token") != token:
@@ -230,4 +230,3 @@ def you():
         else:
             abort(400)
     return redirect("/you", 303)
-
