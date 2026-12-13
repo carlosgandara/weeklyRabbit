@@ -38,3 +38,9 @@ Weekly Rabbit is an independent account-based application. Keep its code, data a
 - Treat brainstorming as discussion. Do not change the product based on a question alone.
 - Use the account owner for every read, write, report and backup. Require CSRF checks for writes. Preserve the difference between performed and scheduled dates.
 - Never log authentication secrets, personal data or database URLs. Never commit .env files, databases, backups or credentials. Verify storage before deploying. Keep release evidence and follow docs/deployment.md.
+
+## Working release requirement
+
+- Return a working application. Before calling a release complete, build the exact committed Docker image, start Gunicorn with production guards and a disposable initialized PostgreSQL database, and exercise readiness, sign-in, registration, and critical goal flows. Recheck the deployed revision and its public pages. A Git push, a successful build, a local Flask import or a passing health check alone is insufficient.
+- For failed startup, identify the first actionable exception above the Gunicorn shutdown messages. Verify the service, environment, database identity and required setting names without printing secrets. Fix the cause and rerun the failed check. Never weaken production storage guards to make a deployment appear healthy.
+- Keep a working version available during recovery. If deployment access or provider configuration blocks verification, state the blocker, the checks that passed and what remains unverified. Do not describe a blocked release as live or ready.

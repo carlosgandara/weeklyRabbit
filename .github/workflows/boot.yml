@@ -1,0 +1,36 @@
+name: Production boot
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build release image
+        run: docker build --tag weekly-rabbit:test .
+      - name: Run application tests
+        run: docker run --rm -e REQUIRE_EXISTING_DATABASE=0 -v "$PWD/tests:/app/tests:ro" weekly-rabbit:test python -m unittest discover -s tests
+      - name: Boot with a disposable PostgreSQL database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create wr-ci
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export SECRET_KEY="$(openssl rand -hex 48)"
+          export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@db:5432/postgres"
+          docker run -d --name db --network wr-ci -e POSTGRES_PASSWORD postgres:17
+          for i in {1..40}; do
+            if docker exec db pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker run --rm --network wr-ci -e DATABASE_URL -e REQUIRE_EXISTING_DATABASE=0 weekly-rabbit:test python storage.py init
+          docker run -d --network wr-ci --name web -p 127.0.0.1:8181:8181 -e PORT=8181 -e SECRET_KEY -e DATABASE_URL weekly-rabbit:test
+          trap 'docker logs web' EXIT
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8181/health | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:8181/account/login | grep -q 'Sign in'
+          curl -fsS http://127.0.0.1:8181/static/schedule.js | grep -q weeklyPreview
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8181/)" = 303
