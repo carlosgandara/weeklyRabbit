@@ -42,7 +42,7 @@ if pg:
 else:
     options["creator"] = connect
 app.config.update(
-    SQLALCHEMY_DATABASE_URI=uri if pg else "sqlite:///weekly-placeholder.db", SQLALCHEMY_ENGINE_OPTIONS=options,
+    SQLALCHEMY_DATABASE_URI=uri if pg else "sqlite:///" + str(Path("accounts.db").resolve()), SQLALCHEMY_ENGINE_OPTIONS=options,
     COOKIE_SECURE=production, JWT_SECRET_KEY=os.getenv("JWT_SECRET_KEY") or app.secret_key,
     BASE_URL=os.getenv("BASE_URL", "http://localhost:5000").rstrip("/"),
     EMAIL_FROM=os.getenv("EMAIL_FROM"), BREVO_API_KEY=os.getenv("BREVO_API_KEY"),
@@ -303,4 +303,3 @@ if __name__ == "__main__":
     with app.app_context():
         verify()
     app.run(host="127.0.0.1", port=5178)
-

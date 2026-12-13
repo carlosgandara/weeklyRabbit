@@ -28,6 +28,20 @@ jobs:
             sleep 1
           done
           docker run --rm --network wr-ci -e DATABASE_URL -e REQUIRE_EXISTING_DATABASE=0 weekly-rabbit:test python storage.py init
+          docker run --rm -i --network wr-ci -e SECRET_KEY -e DATABASE_URL -v "$PWD/tests:/app/tests:ro" weekly-rabbit:test python - <<'PY'
+          import sys, unittest
+          sys.path.insert(0, "/app/tests")
+          from test_accounts import AccountTests
+          import app
+          class PostgresFlow(AccountTests):
+              def setUp(self):
+                  from datetime import date
+                  app.app.config.update(TESTING=True, MAIL_ENABLED=True, SESSION_COOKIE_SECURE=False, COOKIE_SECURE=False)
+                  self.client = app.app.test_client()
+                  self.today = date.today().isoformat()
+          result = unittest.TextTestRunner().run(PostgresFlow("test_ownership"))
+          sys.exit(not result.wasSuccessful())
+          PY
           docker run -d --network wr-ci --name web -p 127.0.0.1:8181:8181 -e PORT=8181 -e SECRET_KEY -e DATABASE_URL weekly-rabbit:test
           trap 'docker logs web' EXIT
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors --max-time 8 http://127.0.0.1:8181/health | grep -q '"ok":true'

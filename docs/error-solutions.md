@@ -45,3 +45,8 @@ Check this log before a release. Search by error text and verify the environment
 - Confirmed cause or open questions
 - Corrective action and rollback
 - Verification results, regression check and remaining work
+
+## 2026-12-13 · Registration rebuild
+Linux CI run 49168743346 failed before tests when Flask-SQLAlchemy tried creating /app/instance as a non-root user. Local Windows tests passed. Use an absolute SQLite URI with the existing connection factory and keep the image unprivileged. Recheck the image and a disposable PostgreSQL registration before rollout.
+
+Brevo rejected a local recipient-free check with HTTP 401 due to IP restrictions. Production access, delivery and recovery remain open pending a check from the deployed service and a controlled inbox. Check provider authorization before changing sender settings.
