@@ -116,3 +116,17 @@ a:focus-visible,button:focus-visible{outline:3px solid #2566bc;outline-offset:3p
 nav{flex-wrap:wrap}
 @media(max-width:510px){nav{display:flex;justify-content:center;gap:9px;font-size:14px}}
 @media print{nav,footer,button,form{display:none!important}body{background:white}}
+
+[hidden]{display:none!important}
+.rabbit-account{max-width:450px;margin:24px auto;background:white;border:1px solid #ebdfd7;border-radius:22px;padding:clamp(18px,4vw,34px);text-align:center}
+.rabbit-account h1{font-size:30px;margin:6px 0 18px}
+.account-form{display:grid;text-align:left;gap:10px}
+.account-form input:not([type=checkbox]),.rabbit-account button{width:100%;min-height:46px}
+.policy-checkbox{display:flex;align-items:flex-start;gap:10px;font-size:14px;font-weight:400}
+.policy-checkbox input{width:18px;height:18px;flex-shrink:0}
+.account-links,.policy-footer,.policy-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:14px}
+.policy-links{justify-content:flex-start;margin-top:5px}
+.google-auth-button{display:flex;align-items:center;justify-content:center;gap:12px;color:#1f1f1f;background:white;border:1px solid #747775;margin-top:12px}
+.google-auth-button:hover{background:#f4f7fc}
+.account-message{padding:12px;background:#fff6ec;border-radius:12px}
+.account-message[role=alert]{color:#9f2424}

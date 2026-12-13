@@ -1,14 +1,11 @@
 {% extends "base.html" %}{% block body %}
 <h1>You</h1><p>{{g.user.email}}</p>
 <form method="post">{{fields('logout')}}<button>Sign Out</button></form>
-{% if consent %}
-<form method="post">{{fields('consent')}}{% include 'consent.html' %}<button>Continue</button></form>
-{% else %}
 <section><form method="post">{{fields('zone')}}<label>Time zone<input name="zone" value="{{g.user.zone}}" required></label>
 <button type="button" class="light" onclick="this.form.elements.zone.value=Intl.DateTimeFormat().resolvedOptions().timeZone">Use device zone</button> <button>Save</button></form></section>
 <section><details><summary>Change Password</summary><form method="post">{{fields('password')}}
 <label>Current password<input type="password" name="current" required></label>
-<label>New password<input type="password" name="password" minlength="10" required></label>
+<label>New password<input type="password" name="password" minlength="8" required></label>
 <label>Repeat new password<input type="password" name="confirm" required></label><button>Change Password</button></form></details></section>
 <section><a href="/backup">Export Database</a></section>
 <section><a href="/import">Import Database</a></section>
@@ -18,4 +15,4 @@
 <label>Current password<input type="password" name="current" required></label>
 <label><input type="checkbox" name="confirm_delete" required> Permanently delete my account and records</label>
 <button class="danger">Delete Account</button></form></details></section>
-{% endif %}{% endblock %}
+{% endblock %}

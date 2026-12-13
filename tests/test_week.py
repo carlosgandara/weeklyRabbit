@@ -30,10 +30,16 @@ class WeeklyTests(unittest.TestCase):
                 db.execute("INSERT INTO goals(owner,name,unit,target,start,repeats) VALUES(1,?,?,?,'2026-12-07',1)", (name,unit,target))
         self.client = app.app.test_client()
         with self.client.session_transaction() as session:
-            session.update(uid=1,version=1)
+            session["csrf_token"]="fixture"
+        import auth
+        from models import db, LoginSession
+        auth.record_policy_acceptance(1)
+        db.session.add(LoginSession(id="a"*32,user_id=1,refresh_digest=auth.digest("secret"),expires_at=auth.utcnow()+auth.REFRESH_AGE))
+        db.session.commit()
+        self.client.set_cookie("refresh_token","a"*32+".secret")
         self.assertEqual(self.client.get("/").status_code, 200)
         with self.client.session_transaction() as session:
-            self.token = session["token"]
+            self.token = session["csrf_token"]
 
     def post(self, path="/", **data):
         return self.client.post(path, data=dict(token=self.token, **data)).status_code
@@ -52,7 +58,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn(b"650 <span>of 1,000", self.client.get("/?week=2026-12-07", follow_redirects=True).data)
 
     def test_validation_and_undo(self):
-        self.assertEqual(self.client.post("/").status_code, 403)
+        self.assertEqual(self.client.post("/").status_code, 400)
         for value in ("0", "-10", "1.123", "NaN"):
             self.assertEqual(self.post(action="log", id=3, day="2026-12-13", amount=value), 400)
         self.assertEqual(self.post(action="log", id=3, day="2026-12-14", amount=10), 400)

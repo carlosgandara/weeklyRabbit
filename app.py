@@ -6,6 +6,9 @@ from zoneinfo import ZoneInfo
 from flask import g as context
 from storage import connect, lock, verify
 from accounts import accounts
+from auth import install_auth, login, csrf_token
+from models import db as orm
+from sqlalchemy.pool import NullPool
 from manage import manage, COLORS
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -31,6 +34,25 @@ app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
                   SESSION_COOKIE_SECURE=production, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_NAME="weekly_rabbit", MAX_CONTENT_LENGTH=8388608,
                   PERMANENT_SESSION_LIFETIME=timedelta(days=7))
+uri = app.config["DATABASE"].replace("postgres://", "postgresql://", 1)
+pg = uri.startswith("postgresql://")
+options = dict(poolclass=NullPool)
+if pg:
+    options["execution_options"] = {"schema_translate_map": {None: "weekly_rabbit"}}
+else:
+    options["creator"] = connect
+app.config.update(
+    SQLALCHEMY_DATABASE_URI=uri if pg else "sqlite:///weekly-placeholder.db", SQLALCHEMY_ENGINE_OPTIONS=options,
+    COOKIE_SECURE=production, JWT_SECRET_KEY=os.getenv("JWT_SECRET_KEY") or app.secret_key,
+    BASE_URL=os.getenv("BASE_URL", "http://localhost:5000").rstrip("/"),
+    EMAIL_FROM=os.getenv("EMAIL_FROM"), BREVO_API_KEY=os.getenv("BREVO_API_KEY"),
+    MAIL_ENABLED=os.getenv("ENABLE_EMAIL") == "1" and bool(os.getenv("BREVO_API_KEY") and os.getenv("EMAIL_FROM")),
+    NEON_AUTH_LINKING=os.getenv("ENABLE_GOOGLE") == "1" and bool(os.getenv("NEON_AUTH_BASE_URL")),
+    NEON_AUTH_BASE_URL=os.getenv("NEON_AUTH_BASE_URL", ""),
+    POLICY_OPERATOR=os.getenv("POLICY_OPERATOR","CG Group"), POLICY_CONTACT=os.getenv("EMAIL_FROM",""))
+orm.init_app(app)
+install_auth(app)
+app.add_url_rule("/account/login", "auth.login", login, methods=["GET","POST"])
 app.register_blueprint(accounts)
 app.register_blueprint(backups)
 app.register_blueprint(reports)
@@ -184,7 +206,7 @@ def home():
     if week > current or week.year < 1900:
         abort(400)
     end = week + timedelta(days=6)
-    token = session.setdefault("token", secrets.token_hex(24))
+    token = csrf_token()
     with closing(connect()) as db, db:
         if request.method == "POST":
             if request.form.get("token") != token:
@@ -281,3 +303,4 @@ if __name__ == "__main__":
     with app.app_context():
         verify()
     app.run(host="127.0.0.1", port=5178)
+

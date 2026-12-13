@@ -70,6 +70,19 @@ def connect(create=False):
     return db
 
 
+def add_auth(db):
+    from models import db as orm
+    from sqlalchemy.schema import CreateTable, CreateIndex
+    from sqlalchemy.dialects import sqlite, postgresql
+    dialect = postgresql.dialect() if isinstance(db, Postgres) else sqlite.dialect()
+    db.execute("ALTER TABLE users ADD COLUMN verified BOOLEAN NOT NULL DEFAULT TRUE")
+    for table in orm.metadata.sorted_tables:
+        if table.name != "users":
+            db.execute(str(CreateTable(table).compile(dialect=dialect)))
+            for index in table.indexes:
+                db.execute(str(CreateIndex(index).compile(dialect=dialect)))
+
+
 def setup():
     with closing(connect(create=True)) as db, db:
         sql = SCHEMA
@@ -84,13 +97,15 @@ def setup():
         for statement in sql.split(";"):
             if statement.strip():
                 db.execute(statement)
+        add_auth(db)
 
 
 def verify():
     with closing(connect()) as db, db:
         if not db.execute("SELECT 1 FROM wr_schema WHERE version=1").fetchone():
             raise RuntimeError("Weekly Rabbit schema unavailable")
-        for table in ("users", "tickets", "attempts", "goals", "schedules", "logs"):
+        db.execute("SELECT verified FROM users LIMIT 0")
+        for table in ("login_sessions","policy_acceptances","neon_identities","auth_attempts","account_tokens","users", "tickets", "attempts", "goals", "schedules", "logs"):
             db.execute(f"SELECT 1 FROM {table} LIMIT 0")
 
 
@@ -115,5 +130,10 @@ if __name__ == "__main__":
     with app.app_context():
         if sys.argv[1:] == ["init"]:
             setup()
+        if sys.argv[1:] == ["upgrade-auth"]:
+            with closing(connect()) as db, db:
+                if not isinstance(db, Postgres):
+                    db.execute("BEGIN IMMEDIATE")
+                add_auth(db)
         verify()
         print("Weekly Rabbit schema verified")

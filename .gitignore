@@ -18,3 +18,5 @@ node_modules/
 .pytest_cache/
 output/
 backups/
+
+static/js/*.bundle.js

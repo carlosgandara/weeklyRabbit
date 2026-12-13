@@ -12,7 +12,7 @@ class AccountTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        config = patch.dict(app.app.config, TESTING=True, DATABASE=Path(self.temp.name)/"isolated.db")
+        config = patch.dict(app.app.config, TESTING=True, MAIL_ENABLED=True, NEON_AUTH_LINKING=True, NEON_AUTH_BASE_URL="https://auth.example.invalid", DATABASE=Path(self.temp.name)/"isolated.db")
         config.start()
         self.addCleanup(config.stop)
         with app.app.app_context():
@@ -22,18 +22,20 @@ class AccountTests(unittest.TestCase):
 
     def post(self, path, **fields):
         with self.client.session_transaction() as session:
-            fields["token"] = session["token"]
+            fields["token"] = session["csrf_token"]
         return self.client.post(path,data=fields)
 
     def register(self, email="test@example.invalid"):
-        self.client.get("/account/register")
-        with patch("providers.mail_enabled",return_value=True), patch("providers.send") as send:
-            self.post("/account/register",email=email)
-            code = send.call_args.args[2]
-        data = dict(code=code,password="Example123!",confirm="Example123!",adult="on")
-        self.assertEqual(self.post("/account/verify",**data).status_code,400)
-        self.assertEqual(self.post("/account/verify",terms="on",**data).status_code,303)
-        self.assertEqual(self.post("/account/verify",terms="on",**data).status_code,400)
+        self.client.get("/register")
+        data=dict(email=email,password="Example123!",terms_version="1.0",privacy_version="1.0",age_confirmed="1")
+        self.assertEqual(self.post("/register",**data).status_code,400)
+        with patch("auth.send_email") as send:
+            self.assertEqual(self.post("/register",policy_agreed="1",**data).status_code,200)
+            path="/verify-email?token="+send.call_args.args[-1]
+        self.assertEqual(self.post(path).status_code,200)
+        self.assertEqual(self.post(path).status_code,400)
+        self.assertEqual(self.post("/login",email=email,password="Example123!").status_code,303)
+        self.client.get("/")
 
     def test_ownership(self):
         self.assertEqual(self.client.get("/").status_code,303)
@@ -96,27 +98,33 @@ class AccountTests(unittest.TestCase):
     def test_google_identity(self):
         self.register()
         self.post("/you",action="logout")
-        with patch("providers.google_enabled",return_value=True),patch("providers.google_url",return_value="/"),patch("providers.google_claims") as verify:
-            def callback(email,sub):
-                self.client.get("/google")
-                with self.client.session_transaction() as s:
-                    state=s["state"]
-                verify.return_value={"email":email,"sub":sub}
-                return self.client.get("/google/callback?state="+state)
-            self.assertIn(b"password",callback("test@example.invalid","123").data)
-            self.assertEqual(self.client.get("/").status_code,303)
-            self.assertEqual(callback("other@example.invalid","124").location,"/account/setup")
-            self.assertEqual(self.post("/account/setup",password="Example123!",confirm="Example123!",terms="on",adult="on").status_code,303)
-            self.post("/you",action="logout")
-            self.assertEqual(callback("other@example.invalid","124").location,"/")
+        self.client.get("/neon-account/signup")
+        with self.client.session_transaction() as session:
+            headers={"X-CSRF-Token":session["csrf_token"]}
+        with patch("auth.verified_neon_identity") as identity:
+            def call(mode):
+                return self.client.post("/neon-account/"+mode,headers=headers,json=dict(
+                    token="mock",policy_agreed="1",terms_version="1.0",privacy_version="1.0",
+                    age_confirmed="1",password="Example123!"))
+            identity.return_value=("issuer","123","test@example.invalid")
+            self.assertEqual(call("signup").status_code,409)
+            self.assertEqual(call("signin").status_code,403)
+            identity.return_value=("issuer","124","other@example.invalid")
+            self.assertEqual(call("signin").json["code"],"google_signup_available")
+            self.assertEqual(call("signup").status_code,200)
             self.assertIn(b"other@example.invalid",self.client.get("/you").data)
+            self.post("/logout")
+            self.client.get("/login")
+            with self.client.session_transaction() as session:
+                headers["X-CSRF-Token"]=session["csrf_token"]
+            self.assertEqual(call("signin").status_code,200)
 
     def test_reset(self):
         self.register()
-        self.post("/you",action="logout")
-        self.client.get("/account/forgot")
-        with patch("providers.mail_enabled",return_value=True),patch("providers.send") as send:
-            self.post("/account/forgot",email="test@example.invalid")
-            code=send.call_args.args[2]
-        self.assertEqual(self.post("/account/reset",code=code,password="NewPassword!",confirm="NewPassword!").status_code,303)
-        self.assertEqual(self.post("/account/reset",code=code,password="NewPassword!",confirm="NewPassword!").status_code,400)
+        with patch("auth.send_email") as send:
+            self.post("/forgot-password",email="test@example.invalid")
+            path="/reset-password?token="+send.call_args.args[-1]
+        self.assertEqual(self.post(path,password="NewPassword1!").status_code,200)
+        self.assertEqual(self.post(path,password="NewPassword1!").status_code,400)
+        self.assertEqual(self.client.get("/").status_code,303)
+        self.assertEqual(self.post("/login",email="test@example.invalid",password="NewPassword1!").status_code,303)
