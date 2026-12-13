@@ -9,3 +9,9 @@
 Review the policy copy, provider settings and backup retention before public release. The first release requires actual email and Google flow testing for each enabled integration.
 
 Check [Errors and solutions](error-solutions.md) before release. Update the matching incident with the deployed revision and verification results.
+
+## Mandatory comparison
+
+Before editing, record the reference revision and intended scope in REFERENCE-COMPARISON.md. Stage the reviewed changes and run `python checks/reference.py --fingerprint`. Record that value as the reviewed tree only after comparing the entire staged change to the reference. The fingerprint covers tracked non-Markdown files in the Git index. Review Markdown separately. Include a row for each additional affected feature. Use unchanged with difference none, requested or approved with the actual user instruction, or open for unresolved work. Never self-approve.
+
+Run `python -m unittest discover -s checks` and `python checks/reference.py`. Push to a review branch first. Both reference and smoke must succeed on the candidate before promotion to codex/weekly-rabbit. Confirm Railway Wait for CI is on. Manual deploys, previous revisions, configuration changes and workflows without the reference job are outside this protection. Never use those paths to bypass a failed check. Record real browser results separately.

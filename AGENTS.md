@@ -66,3 +66,14 @@ When creating an application based on an existing working application, reuse its
 Review the original implementation before writing replacement code. Identify which features genuinely require new implementations. Document material deviations and obtain approval before introducing unnecessary architectural changes.
 
 Preserve existing working functionality unless the user explicitly requests a change. Test the resulting application against the original application's relevant workflows.
+
+## Mandatory reference comparison and release checks
+
+When the user designates a working reference, treat it as the implementation baseline for every applicable feature. Preserve existing behavior. The user's explicit requests define the scope of changes.
+
+1. Before editing application code, inspect the reference revision, relevant files, screens, settings, dependencies, security controls and workflows. Record the comparison and intended changes in REFERENCE-COMPARISON.md. If the reference is unavailable, record the gap and keep affected changes pending.
+2. Reuse established implementations wherever applicable. Only introduce differences needed for the requested objective. Obtain explicit user approval before adding extra features, settings, screens, dependencies, workflows or architectural changes. An agent cannot approve its own differences. Record the request or approval and rationale for each material difference.
+3. Maintain a checklist for registration, login and recovery, profile, navigation, database, deployment and every other affected feature. Record reference files and behavior, reused implementation, differences, approval evidence and equivalent tests. Explain any inapplicable row. Compare the result again before release. Correct unrequested changes within scope and flag unresolved differences as release blockers.
+4. Maintain ERROR-SOLUTIONS.md. When an existing project incident log is canonical, link it there and keep one detailed history. Consult the shared and project logs before troubleshooting or release. Record date, symptom, impact, first failure, evidence, cause, correction, verification and prevention. Keep unresolved issues open.
+5. For reference-based applications, require automated release checks for missing or stale comparison evidence, detected unapproved differences, and failed tests. Configure the deployment path to require passing checks for the candidate revision. Test failure cases. Never bypass checks or mark pending work approved to turn a check green. Report any unprotected paths.
+6. Before reporting completion, verify the candidate and deployed workflows against the reference. Record the revision, specific results and open issues. Distinguish local, container and deployed results. Human review remains necessary for differences automation cannot detect.
