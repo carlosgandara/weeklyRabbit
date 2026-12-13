@@ -2,17 +2,17 @@
 
 Check this log before a release. Search by error text and verify the environment matches. Keep production incidents open until the affected deployment passes its checks.
 
-## WR-001 · Railway worker boot failure · Open
+## WR-001 · Railway worker boot failure · Resolved
 
-**Reported** — December 13, 2026 at 13:23. Deployment revision and log timezone unverified.
+**Reported** — December 13, 2026 at 13:23. The [Railway production deployment](https://railway.com/project/b28e415e-8abf-49a1-9e05-1463f68fe8f1/service/aac3e2bb-2537-4ee3-97a6-91e4b19f1867?id=18cc68d7-bef5-4bbe-bd61-2d583312b994&environmentId=25bcfd80-81d1-44eb-91b2-29ba6fcca0f4) used commit da5b331.
 
 **Symptom** — Gunicorn on Python 3.14 reported `HaltServer 'Worker failed to boot.' 3`. The supplied excerpt begins in worker shutdown. It does not include the original exception.
 
-**Impact** — The affected server failed to start. Live availability has not been verified.
+**Impact** — [Production status history](https://api.github.com/repos/carlosgandara/weeklyRabbit/deployments/8519636642/statuses) shows initial success at 13:22:43 Pacific followed by failure at 13:23:52 on December 13, 2026. The preceding deployment was marked inactive at 13:23:23. The next deployment of cc7bfdf also crashed 69 seconds after the initial success signal.
 
-**Root cause** — Unknown. Missing variables reproduce a startup failure locally. There is no evidence yet that the deployed service is missing those variables.
+**Root cause** — The production service lacked DATABASE_URL and SECRET_KEY. The preloaded process reported both missing names. The private deployment environment file was excluded from Git and the image, so its values had to be set in Railway.
 
-**Action taken** — Commit 3dbdad5 validates configuration before forking workers and reports missing names, a short secret or a storage failure without printing values. Startup database connections are closed before Gunicorn forks. This improves diagnostics and does not resolve an unknown service configuration.
+**Action taken** — Commit 3dbdad5 validates configuration before forking workers and reports missing names, a short secret or a storage failure without printing values. Startup database connections are closed before Gunicorn forks. The service variables were then applied to Weekly Rabbit production only. No database schema or storage changes were needed.
 
 **Resolution procedure**
 
@@ -21,7 +21,9 @@ Check this log before a release. Search by error text and verify the environment
 3. For a storage error, verify the intended database, schema weekly_rabbit, version, runtime role and connectivity. Do not initialize a replacement database or disable the guard. For an import error, reproduce it inside the built image and correct the dependency or image contents.
 4. Redeploy the corrected revision or settings. Confirm both workers stay up, /health responds, sign-in works, an authorized test account can save and reload a goal, and another account cannot see it. Record the revision and evidence before closing.
 
-**Checks so far** — With the private deployment configuration, the local production entry point reached Neon and returned health and sign-in pages. Removing DATABASE_URL and SECRET_KEY separately reproduced failures with the correct missing names. [Linux container run 2](https://github.com/carlosgandara/weeklyRabbit/actions/runs/49166107729) passed with disposable PostgreSQL. Railway verification remains outstanding.
+**Checks so far** — With the private deployment configuration, the local production entry point reached Neon and returned health and sign-in pages. Removing DATABASE_URL and SECRET_KEY separately reproduced failures with the correct missing names. [Linux container run 2](https://github.com/carlosgandara/weeklyRabbit/actions/runs/49166107729) passed with disposable PostgreSQL. [Railway deployment 52dbff78](https://railway.com/project/b28e415e-8abf-49a1-9e05-1463f68fe8f1/service/aac3e2bb-2537-4ee3-97a6-91e4b19f1867?id=52dbff78-2dc8-4d68-be2f-1251a99dce5a&environmentId=25bcfd80-81d1-44eb-91b2-29ba6fcca0f4) started commit cc7bfdf with two workers. Health, sign-in, static assets, signed-out redirects, authenticated goal creation, logging, Journal, reports, Accomplishments, sign-out, persistence and separation between two disposable accounts passed on the public service. Both test accounts were removed. Email registration and Google were disabled and remain separate launch requirements.
+
+**Prevention** — Before the first deployment, confirm required variables exist in the intended service environment. Check live status again at least two minutes after startup. A local file is not a service configuration.
 
 ## WR-002 · First container readiness request reset · Resolved
 
