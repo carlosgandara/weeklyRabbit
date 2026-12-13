@@ -44,3 +44,8 @@ Weekly Rabbit is an independent account-based application. Keep its code, data a
 - Return a working application. Before calling a release complete, build the exact committed Docker image, start Gunicorn with production guards and a disposable initialized PostgreSQL database, and exercise readiness, sign-in, registration, and critical goal flows. Recheck the deployed revision and its public pages. A Git push, a successful build, a local Flask import or a passing health check alone is insufficient.
 - For failed startup, identify the first actionable exception above the Gunicorn shutdown messages. Verify the service, environment, database identity and required setting names without printing secrets. Fix the cause and rerun the failed check. Never weaken production storage guards to make a deployment appear healthy.
 - Keep a working version available during recovery. If deployment access or provider configuration blocks verification, state the blocker, the checks that passed and what remains unverified. Do not describe a blocked release as live or ready.
+
+## Error and solution log
+
+- Before debugging, building or deploying, check [Errors and solutions](docs/error-solutions.md) for matching symptoms. Follow the evidence for the current revision.
+- Add or update an entry for each failure. Record the first useful error, impact, cause, fix, verification and regression check. Leave unresolved causes explicitly open. Promote verified reusable lessons to the local shared log when available. Exclude secrets, account data and full logs.

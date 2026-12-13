@@ -7,3 +7,5 @@
 5. If health or authentication fails, stop rollout. Inspect the failure stage and configuration. Redeploy the previous compatible account-app image without changing storage. Never roll a public service back to the single-user prototype. Database restore is a separate operation.
 
 Review the policy copy, provider settings and backup retention before public release. The first release requires actual email and Google flow testing for each enabled integration.
+
+Check [Errors and solutions](error-solutions.md) before release. Update the matching incident with the deployed revision and verification results.
