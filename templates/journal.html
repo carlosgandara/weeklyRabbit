@@ -1,0 +1,35 @@
+{% if goals %}
+<section class="calendar" tabindex="0" aria-label="Daily totals by goal">
+<table>
+<thead><tr><th scope="col">Goal &amp; progress</th>
+{% for day in days %}<th scope="col" {% if day==today %}aria-current="date"{% endif %}>{{day.strftime('%a')}}<br>{{day.day}}</th>{% endfor %}
+</tr></thead>
+<tbody>
+{% for g in goals %}
+<tr><th scope="row">{{g.name}}
+<small class="{{'achieved' if g.total>=g.target else ''}}">
+{% if g.total>=g.target %}✓ {% endif %}
+{% if g.schedule %}{{g.completed_days}} / {{g.schedule|length}} days{% if g.unit!='once' %}<br>{{g.total|fmt(g.unit)}} / {{g.target|fmt(g.unit)}}{% endif %}
+{% elif g.unit=='once' %}{{g.total|fmt(g.unit)}}{% else %}{{g.total|fmt('dollars' if g.unit=='dollars' else 'count')}} / {{g.target|fmt(g.unit)}}{% endif %}
+</small></th>
+{% for day in days %}
+{% set n=daily.get((g.id, day.isoformat())) %}
+{% if day in g.schedule %}
+<td class="scheduled">{% if n and n>=g.per_day %}✓{% else %}○{% endif %}
+{% if g.unit!='once' %}{{(n or g.per_day)|duration if g.unit=='hours' else (n or g.per_day)|fmt(g.unit)}}{% endif %}</td>
+{% else %}<td>{{('✓' if g.unit=='once' else n|fmt('count')) if n else '–'}}</td>{% endif %}
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody></table></section>
+{% endif %}
+
+<h2>Entries</h2>
+<section>
+{% for l in logs %}
+<div class="row entry"><div><small>{% if l.performed_day and l.performed_day!=l.day %}Performed {{l.performed_day}} · Applied to {{l.day}}{% else %}{{l.day}}{% endif %}</small><br><b>{{l.name}}</b> · {{l.amount|fmt(l.unit)}}</div>
+<form method="post" onsubmit="return confirm('Remove this entry and update the total?')">{{fields('undo',l.id)}}<button class="light">Undo</button></form></div>
+{% else %}Your entries will appear here.{% endfor %}
+{% if logs|length==100 %}<small>Showing the latest 100 entries.</small>{% endif %}
+</section>
+

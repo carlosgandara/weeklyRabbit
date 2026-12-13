@@ -1,0 +1,17 @@
+<dialog id="log{{g.id}}" aria-label="Log progress"><form method="post" action="{{request.path}}?week={{week}}">
+{{fields('log',g.id)}}<h2>{{g.name}}</h2>
+{% if g.schedule %}
+<label>Scheduled day<select name="day" required>
+{% for d in g.available %}<option value="{{d}}"{% if d==g.default_day %} selected{% endif %}>{{d.strftime('%a, %b %d')}}{% if d>today %} · Early{% endif %}{% if not once %} · {{daily.get((g.id,d.isoformat()),0)|fmt(g.unit)}} / {{g.per_day|fmt(g.unit)}}{% endif %}</option>{% endfor %}
+</select></label>
+{% if g.available and g.available[-1]>today %}<small>Choose a future day to give it credit for work done today.</small>{% endif %}
+{% endif %}
+{% if not once %}
+<div class="quick">
+{% for n in g|quick_amounts %}<button type="button" class="light" onclick="this.form.elements.amount.value={{n}};this.form.requestSubmit()">+{{['15 min','30 min','1 hr'][loop.index0] if g.unit=='hours' else ('$' if g.unit=='dollars' else '') ~ n}}</button>{% endfor %}
+</div>
+{% set step = g.unit|log_step %}
+<label>Amount{% if g.unit!='count' %} in {{g.unit}}{% endif %}<input autofocus name="amount" type="number" step="{{step}}" min="{{step}}" inputmode="{{'numeric' if step=='1' else 'decimal'}}" max="1000000000" required></label>{% endif %}
+{% if not g.schedule %}<label>Date<input name="day" type="date" value="{{last}}" min="{{week}}" max="{{last}}" required></label>{% endif %}
+<div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button>{{'Mark complete' if once else 'Save entry'}}</button></div>
+</form></dialog>

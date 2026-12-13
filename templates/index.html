@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{"Dashboard" if dashboard else "Weekly journal" if journal else "Accomplishments" if accomplishments else "Goals"}} · Weekly Rabbit</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/finish-rabbit.png">
+{% macro fields(action,id=0) %}
+<input type="hidden" name="token" value="{{token}}">
+<input type="hidden" name="action" value="{{action}}">
+<input type="hidden" name="id" value="{{id}}">
+{% endmacro %}
+<header><nav><a class="brand" href="/"><img src="/static/finish-rabbit.png" width="49" alt="">Weekly Rabbit</a>
+<a href="/"{% if dashboard %} aria-current="page"{% endif %}>Dashboard</a>
+<a href="/week"{% if request.endpoint == "week" %} aria-current="page"{% endif %}>Goals</a>
+<a href="/journal?week={{week}}"{% if journal %} aria-current="page"{% endif %}>Journal</a>
+<a href="/accomplishments"{% if accomplishments %} aria-current="page"{% endif %}>Accomplishments</a></nav></header>
+<main>
+{% set notice = session.pop('notice', none) %}
+{% if notice %}
+<div class="notice" role="status">{{'✓ Goal complete!' if notice.completed else 'Entry saved'}} · {{notice.name}}</div>
+<div class="confetti{{'' if notice.completed else ' entry-burst'}}" aria-hidden="true">
+{% for i in range(40 if notice.completed else 14) %}
+<i style="left:{{i*2.5 if notice.completed else 30+i*3}}%;--drift:{{(i*47)%141-70}}px;animation-delay:{{(i*137)%550}}ms;background:{{loop.cycle('#e95169','#ffc13d','#8251ce','#10ad88','#4288e8')}}"></i>
+{% endfor %}
+</div>
+{% endif %}
+{% if dashboard %}
+{% include "dashboard.html" %}
+{% elif accomplishments %}
+{% include "accomplishments.html" %}
+{% else %}
+<div class="row">
+<h1>{{'Weekly journal' if journal else 'Goals'}}</h1>
+{% if journal %}{% if week!=current %}<a href="/journal">Today</a>{% endif %}{% elif week==current %}<button onclick="document.getElementById('new').showModal()">＋ Add goal</button>{% else %}<a href="/week">Current goals</a>{% endif %}
+</div>
+<div class="dates"><a aria-label="Previous week" href="?week={{previous}}">‹</a>
+{{week.strftime('%a, %b %d')}} – {{end.strftime('%a, %b %d, %Y')}}
+{% if week<current %}<a aria-label="Next week" href="?week={{following}}">›</a>{% endif %}</div>
+{% if journal %}
+{% include "journal.html" %}
+{% else %}
+{% if week==current %}<p>Set your weekly targets here. Log progress on the <a href="/">Dashboard</a>.</p>{% endif %}
+<section class="summary"><b>{{done}} of {{goals|length}} goals complete</b>
+<progress aria-label="Weekly completion" value="{{done}}" max="{{goals|length or 1}}"></progress></section>
+{% for g in goals %}
+{% set once=g.unit=='once' %}
+{% set finished=g.total>=g.target %}
+<article style="--accent:{{loop.cycle('#d45542','#9a5ab6','#21806b','#4778bc')}}">
+<div class="row"><h2>{{g.name}}</h2><small>{{'Weekly' if g.repeats else 'One time'}}</small></div>
+{% if g.schedule %}
+<p>{% for d in g.schedule %}{{d.strftime('%a')}}{{', ' if not loop.last}}{% endfor %}{% if not once %} · {{g.per_day|duration if g.unit=='hours' else g.per_day|fmt(g.unit)}} each{% endif %}</p>
+<b>{{g.completed_days}} of {{g.schedule|length}} days complete</b>
+{% if not once %} · {{g.total|fmt(g.unit)}} / {{g.target|fmt(g.unit)}}{% endif %}
+{% else %}
+<div class="row"><b>{{g.total|fmt(g.unit)}}{% if not once %} <span>of {{g.target|fmt(g.unit)}}</span>{% endif %}</b>
+<strong>{{(100*g.total/g.target)|int}}%</strong></div>
+{% endif %}
+<progress aria-label="{{g.name}}" value="{{[g.total,g.target]|min}}" max="{{g.target}}"></progress>
+{% if not g.schedule %}<div class="row"><span>{{'✓ Complete' if finished else ('To do' if once else (g.target-g.total)|fmt(g.unit) ~ ' left')}}</span>
+</div>
+{% endif %}
+{% if week < current and not (once and finished) %}
+<button class="light" onclick="document.getElementById('log{{g.id}}').showModal()">Add missed entry</button>
+{% include "log.html" %}
+{% endif %}</article>
+{% else %}<p>No goals for this week.</p>{% endfor %}
+{% endif %}
+{% endif %}
+{% if request.endpoint == "week" and week==current %}
+<dialog id="new" aria-label="New weekly goal"><form method="post">
+{{fields('create')}}<h2>Add a goal</h2>
+<label>Goal name<input name="name" autofocus required maxlength="60" pattern=".*\S.*"></label>
+<label>Measure by<select name="unit">
+{% for value, title in units.items() %}<option value="{{value}}">{{title}}</option>{% endfor %}</select></label>
+<label id="targetRow"><span id="targetLabel">Target</span><input name="target" id="targetValue" type="number" min="1" step="1" inputmode="numeric" max="1000000000" required></label>
+<fieldset class="schedule">
+<legend>Days (optional)</legend>
+<div>{% for day in days %}<label><input type="checkbox" name="weekday" value="{{loop.index0}}">{{day.strftime('%a')}}</label>{% endfor %}</div>
+</fieldset>
+<output id="preview" aria-live="polite">No days selected · Flexible weekly target</output>
+<label><input name="repeat" type="checkbox" checked> Repeat every week</label>
+<script src="/static/schedule.js" defer></script>
+<div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button>Add goal</button></div>
+</form></dialog>
+{% endif %}
+<footer>Local prototype · Saved on this computer · Monday to Sunday</footer>
+</main></html>
+

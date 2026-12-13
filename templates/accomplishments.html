@@ -1,0 +1,21 @@
+{% macro achievement(g) %}
+<li>✓ {{g.name}}{% if g.unit!='once' %} · <b>{{g.actual|fmt(g.unit)}}</b>{% endif %}</li>
+{% endmacro %}
+<section class="stadium" aria-labelledby="wins">
+<img src="/static/stadium.png" width="2172" height="724" alt="A medal-winning rabbit flexes for a stadium full of cheering fans.">
+<div class="results">
+<div class="row"><h1 id="wins">Accomplishments</h1>
+{% if week==current %}<strong>You are here</strong>{% else %}<a href="/accomplishments">This week</a>{% endif %}</div>
+<p><b>{{done}} of {{goals|length}} goals completed</b> · {{week.strftime('%b %d')}} – {{end.strftime('%b %d')}}</p>
+{% if done %}
+<ul>{% for g in goals if g.total>=g.target %}{{achievement(g)}}{% endfor %}</ul>
+{% else %}<p>Completed goals for this week will appear here.</p>{% endif %}
+<details>
+<summary>Previous 4 weeks · {{history.values()|map('length')|sum}} goals completed</summary>
+{% for start, wins in history.items() %}
+<a href="/journal?week={{start}}">Week of {{start.strftime('%b %d, %Y')}}</a>
+<ul>{% for win in wins %}{{achievement(win)}}{% endfor %}</ul>
+{% else %}<p>No completed goals in the previous four weeks.</p>{% endfor %}
+</details>
+</div>
+</section>
