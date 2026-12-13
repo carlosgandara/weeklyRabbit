@@ -2,11 +2,17 @@
 
 Reviewer: independent_review
 Decision: pass
-Source: cf6a06c480c92eea48e423ab604e0ba0d12f3bccfc4ac556ddb9c8e48886be58
-Comparison: 7ff8e4817921d065ee864e845092d67a7e33fe2bd0ad2f59343a3095767a0c24
+Source: afe8cbe8cc2014c20c27ec7111f52fc8db69c124ce19a7abd8b721c2144a7561
+Comparison: c6db71aec0359fa72b0efd4827b656042316ba3799448860599447af0e65caf3
 Open blockers: none
 
-## Scope and findings
+## Documentation-only follow-up
+
+The decision above applies only to this documentation update. Compared the staged tree to de62660. The only changes before updating this review were the incident entry in docs/error-solutions.md and the tree hash in REFERENCE-COMPARISON.md. Application code, tests and release settings are unchanged.
+
+Production readiness remains blocked. The incident record reports a new Brevo HTTP 401 and denied browser access. This review did not retest live delivery, verification, recovery, Google callbacks or signed-in persistence.
+
+## Original source review of de62660
 
 Compared the staged implementation with APPROVED-DIFFERENCES.md and the working Timer Tracker reference at 1c993b68eb1c1171d420a5148ea8376fd8d5ed94, including its local account throttling patch. Independently recomputed all 24 normalized shared entries and the reference auth.py hash. All matched the baseline. Reviewed the source substitutions, account forms and handlers, deployment and database configuration, private navigation, browser time zones, import and reporting changes.
 
@@ -18,4 +24,4 @@ Compared the staged implementation with APPROVED-DIFFERENCES.md and the working 
 
 ## Verification limits
 
-Local runs passed all 23 application tests and 6 release-check tests. Email and Google responses were simulated. The release still needs final GitHub container and PostgreSQL checks, deployed revision verification, actual email delivery and recovery, both Google entry points and callbacks, and browser checks of private navigation and saved goal progress across sign-out and sign-in.
+Local runs passed all 23 application tests and 6 release-check tests. Email and Google responses were simulated.
