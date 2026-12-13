@@ -6,4 +6,6 @@ Google requires ENABLE_GOOGLE=1, NEON_AUTH_BASE_URL and an enabled Google provid
 
 For an older Weekly Rabbit schema, verify a backup before running python storage.py upgrade-auth once with schema ownership. Grant runtime access to the new tables. Keep the previous image available for rollback and leave additive tables intact.
 
+Test password change under /profile/password and account deletion under /profile/delete. Both require the current password. Check sign-out across devices.
+
 Use python -m unittest discover -s tests. Mock callbacks and delivery cover application behavior only. Live delivery, OAuth client configuration, policy review and browser testing are release checks. Keep tokens, query strings and account data out of logs.

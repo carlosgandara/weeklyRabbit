@@ -14,7 +14,7 @@
 {% include "accomplishments.html" %}
 {% else %}
 <div class="row">
-<h1>{{'Weekly journal' if journal else 'Goals'}}</h1>
+<h1>{{'Weekly journal' if journal else 'Goals'}}</h1>{% if journal %}<span>{{g.user.zone}}</span>{% endif %}
 {% if journal %}{% if week!=current %}<a href="/journal">Today</a>{% endif %}{% elif week==current %}<button onclick="document.getElementById('new').showModal()">＋ Add goal</button>{% else %}<a href="/week">Current goals</a>{% endif %}
 </div>
 <div class="dates"><a aria-label="Previous week" href="?week={{previous}}">‹</a>

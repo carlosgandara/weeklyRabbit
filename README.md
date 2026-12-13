@@ -6,7 +6,7 @@ This repository is independent of Happi Rabbit. The original single-user prototy
 
 ## Local development
 
-Use Python 3.14 and SQLite 3.35 or newer with serialization enabled. On Windows, from this folder run
+Use Python 3.12 and SQLite 3.35 or newer with serialization enabled. On Windows, from this folder run
 
 ```powershell
 py -m venv .venv

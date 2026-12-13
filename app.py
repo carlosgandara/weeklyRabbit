@@ -2,7 +2,6 @@ from contextlib import closing
 import secrets
 import os
 from datetime import datetime
-from zoneinfo import ZoneInfo
 from flask import g as context
 from storage import connect, lock, verify
 from accounts import accounts
@@ -12,11 +11,10 @@ from sqlalchemy.pool import NullPool
 from manage import manage, COLORS
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
 
 from flask import send_from_directory, Flask, abort, redirect, render_template, request, session, url_for
 
-from config import load_local
+from config import load_local, database_uri
 from backup import backups
 from reports import reports
 
@@ -34,17 +32,16 @@ app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
                   SESSION_COOKIE_SECURE=production, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_NAME="weekly_rabbit", MAX_CONTENT_LENGTH=8388608,
                   PERMANENT_SESSION_LIFETIME=timedelta(days=7))
-uri = app.config["DATABASE"].replace("postgres://", "postgresql://", 1)
-pg = uri.startswith("postgresql://")
+pg = app.config["DATABASE"].startswith(("postgres://", "postgresql://"))
 options = dict(poolclass=NullPool, hide_parameters=True)
 if pg:
     options["execution_options"] = {"schema_translate_map": {None: "weekly_rabbit"}}
 else:
     options["creator"] = connect
 app.config.update(
-    SQLALCHEMY_DATABASE_URI=uri.replace("postgresql://", "postgresql+psycopg2://", 1) if pg else "sqlite:///" + str(Path("accounts.db").resolve()), SQLALCHEMY_ENGINE_OPTIONS=options,
+    SQLALCHEMY_DATABASE_URI=database_uri(app.config["DATABASE"] if pg else None), SQLALCHEMY_ENGINE_OPTIONS=options,
     COOKIE_SECURE=production, JWT_SECRET_KEY=os.getenv("JWT_SECRET_KEY") or app.secret_key,
-    BASE_URL=os.getenv("BASE_URL", "http://localhost:5000").rstrip("/"),
+    BASE_URL=os.getenv("BASE_URL", "http://127.0.0.1:5178").rstrip("/"),
     EMAIL_FROM=os.getenv("EMAIL_FROM"), BREVO_API_KEY=os.getenv("BREVO_API_KEY"),
     MAIL_ENABLED=os.getenv("ENABLE_EMAIL") == "1" and bool(os.getenv("BREVO_API_KEY") and os.getenv("EMAIL_FROM")),
     NEON_AUTH_LINKING=os.getenv("ENABLE_GOOGLE") == "1" and bool(os.getenv("NEON_AUTH_BASE_URL")),
@@ -190,6 +187,10 @@ def weekly_progress(db, week, today):
     return goals, daily, days
 
 
+def local_today():
+    return datetime.now(context.zone).date()
+
+
 @app.route("/", methods=["GET", "POST"])
 @app.route("/week", methods=["GET", "POST"], endpoint="week")
 @app.route("/journal", methods=["GET", "POST"], endpoint="journal")
@@ -200,7 +201,7 @@ def home():
     if dashboard and request.method == "GET" and "week" in request.args:
         return redirect(url_for("week", week=request.args["week"]))
     journal = request.endpoint == "journal"
-    today = date.today() if app.testing else datetime.now(ZoneInfo(context.user["zone"])).date()
+    today = local_today()
     current = monday(today)
     week = monday(parse_day(request.args.get("week", today.isoformat())))
     if week > current or week.year < 1900:

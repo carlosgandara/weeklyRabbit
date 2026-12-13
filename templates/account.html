@@ -16,7 +16,7 @@
                       'Reset password':'auth.reset_password', 'Verify email':'auth.verify_email',
                       'Review account terms':'auth.accept_policies'} %}
     <form class="account-form" method="post" action="{{ url_for(actions[mode], token=request.args.get('token')) if mode in ('Reset password', 'Verify email') else url_for(actions[mode]) }}">
-        <input type="hidden" name="zone" id="zone"><script>document.getElementById("zone").value=Intl.DateTimeFormat().resolvedOptions().timeZone</script><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if mode in ('Register', 'Sign in', 'Forgot password') %}
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>

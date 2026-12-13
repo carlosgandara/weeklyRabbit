@@ -130,3 +130,78 @@ nav{flex-wrap:wrap}
 .google-auth-button:hover{background:#f4f7fc}
 .account-message{padding:12px;background:#fff6ec;border-radius:12px}
 .account-message[role=alert]{color:#9f2424}
+.rabbit-account { max-width: 27rem; padding: 1rem 1.6rem 1.5rem; border: 1px solid #ead8cf; border-radius: 18px; width: calc(100% - 2rem); }
+.rabbit-account h1 { text-align: center; margin-bottom: 1rem; }
+.account-mascot { position: relative; width: min(100%, 235px); margin: 0 auto; }
+.rabbit-verification { display: block; margin: auto; }
+.rabbit-envelope { position: absolute; right: calc(50% - 55px); bottom: 8px; border-radius: 8px; background: #f8d3bf; color: #59243d; font-size: 1.45rem; padding: .05em .28em; }
+.account-form label { font-weight: 600; }
+.account-form button { justify-self: stretch; margin-top: .25rem; }
+.account-links { justify-content: center; }
+.account-message { padding: .75rem; margin-bottom: .85rem; border-radius: 8px; background: #f9eadc; color: #49293d; }
+.account-message[role="alert"] { background: #fbe5e8; }
+.policy-checkbox { display: flex; gap: .55rem; align-items: flex-start; line-height: 1.4; }
+.policy-checkbox input { margin-top: .2em; accent-color: #78354f; }
+.policy-links, .policy-footer { display: flex; gap: .9rem; flex-wrap: wrap; }
+.policy-links { margin-top: .3rem; }
+.policy-footer { justify-content: center; padding: 1rem; }
+.policy-links a, .policy-footer a { color: #823657; }
+.policy-document h2 { margin: 1.3rem 0 .45rem; font-size: 1.2rem; }
+.policy-document p, .policy-document li { line-height: 1.6; }
+.policy-document ul { padding-left: 1.3rem; }
+.profile-email { margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 10px; background: #fff1e6; overflow-wrap: anywhere; }
+.profile-email dt { font-size: .9rem; font-weight: 700; margin-bottom: .25rem; }
+.profile-signout button { width: 100%; min-height: 48px; background: #17635d; font-weight: 700; }
+.profile-signout button:hover { background: #114d48; }
+.profile-actions { display: grid; gap: .4rem; margin-top: .85rem; }
+.profile-actions a { display: block; padding: .7rem .85rem; border: 1px solid #ead8cf; border-radius: 8px; color: #59243d; font-weight: 600; text-decoration: none; }
+.profile-actions a:hover { background: #fff1e6; }
+.profile-page a.countdown-start { display: inline-block; text-decoration: none; }
+.profile-delete { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #ead8cf; }
+.profile-delete h2 { font-size: 1.1rem; margin-bottom: .45rem; }
+.profile-delete p { margin-bottom: .75rem; }
+.danger-button { background: #a0263f; }
+.danger-button:hover { background: #761a2d; }
+.google-auth-button { box-sizing: border-box; width: 100%; max-width: 24rem; min-height: 44px; padding: .65rem 1rem; border: 1px solid #747775; border-radius: 6px; background: #fff; color: #1f1f1f; font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.google-auth-button:focus-visible { outline: 3px solid #236962; outline-offset: 3px; }
+.google-auth-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; }
+.google-auth-button img { flex: 0 0 18px; }
+.google-account-action { margin-top: .75rem; }
+.google-auth-button:hover:not(:disabled) { background: #f1f3f4; }
+.google-auth-button:disabled { opacity: .65; cursor: wait; }
+#google-auth-button { margin: .75rem 0; }
+#google-signup-policy[hidden] { display: none; }
+#tracker-import input[type="file"] { width: 100%; }
+#import-status, .import-final-actions { margin-top: .85rem; }
+#import-final-heading { margin-bottom: .45rem; }
+.import-final-actions { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+#import-review button:disabled, #tracker-import button:disabled { opacity: .6; cursor: default; }
+.navigation-loading[hidden] { display: none; }
+.navigation-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    background: rgb(255 246 236 / 86%);
+}
+.navigation-loading-card {
+    display: grid;
+    justify-items: center;
+    gap: .35rem;
+    padding: .75rem 1.4rem 1rem;
+    border: 1px solid #ead8cf;
+    border-radius: 18px;
+    background: #fffaf4;
+    color: #59243d;
+    font-weight: 700;
+}
+.navigation-loading-card svg { width: 104px; height: 98px; }
+.navigation-loading-hand { transform-origin: 60px 76px; }
+@media (prefers-reduced-motion: no-preference) {
+    .navigation-loading:not([hidden]) .navigation-loading-hand { animation: loading-clock 1.5s steps(12) infinite; }
+}
+@keyframes loading-clock { to { transform: rotate(1turn); } }
+:focus-visible { outline: 3px solid #823657; outline-offset: 3px; }
+.profile-page a.countdown-start{padding:.7rem 1rem;border-radius:10px;color:white}

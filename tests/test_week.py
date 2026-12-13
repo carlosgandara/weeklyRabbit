@@ -15,10 +15,10 @@ class WeeklyTests(unittest.TestCase):
         config = patch.dict(app.app.config, DATABASE=Path(tmp.name)/"test.db", TESTING=True)
         config.start()
         self.addCleanup(config.stop)
-        clock = patch("app.date", wraps=date)
+        clock = patch("app.local_today")
         self.clock = clock.start()
         self.addCleanup(clock.stop)
-        self.clock.today.return_value = date(2026, 12, 13)
+        self.clock.return_value = date(2026, 12, 13)
         context = app.app.app_context()
         context.push()
         self.addCleanup(context.pop)
@@ -50,7 +50,7 @@ class WeeklyTests(unittest.TestCase):
         for code in (303, 409):
             self.assertEqual(self.post(action="log", id=4, day="2026-12-13"), code)
         self.assertIn(b"1 of 4", self.client.get("/week").data)
-        self.clock.today.return_value = date(2026, 12, 14)
+        self.clock.return_value = date(2026, 12, 14)
         verify()
         page = self.client.get("/week").data
         self.assertIn(b"0 of 3", page)
@@ -176,13 +176,13 @@ class WeeklyTests(unittest.TestCase):
         page = self.client.get("/accomplishments").data
         self.assertIn(b"You are here", page)
         self.assertIn(b"1 of 3 goals completed", page)
-        self.clock.today.return_value = date(2026, 12, 14)
+        self.clock.return_value = date(2026, 12, 14)
         page = self.client.get("/accomplishments").data
         self.assertIn(b"0 of 3 goals completed", page)
         self.assertIn(b"Week of Dec 07, 2026", page)
         self.assertIn(b"<b>4 hr</b>", page)
         self.assertNotIn(b"You are here", self.client.get("/accomplishments?week=2026-12-07").data)
-        self.clock.today.return_value = date(2027, 1, 11)
+        self.clock.return_value = date(2027, 1, 11)
         self.assertNotIn(b"Week of Dec 07", self.client.get("/accomplishments").data)
 
     def test_scheduled_hours(self):
@@ -199,7 +199,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertNotIn(b"Treadmill", self.client.get("/accomplishments").data)
         self.assertEqual(self.post(action="log", id=4, day="2026-12-08", amount="0.5"), 303)
         self.assertIn(b"Treadmill", self.client.get("/accomplishments").data)
-        self.clock.today.return_value = date(2026, 12, 14)
+        self.clock.return_value = date(2026, 12, 14)
         self.assertIn(b"0 / 2 days complete", self.client.get("/").data)
         self.assertIn(b"Treadmill", self.client.get("/accomplishments").data)
         self.client.post("/journal?week=2026-12-07", data=dict(token=self.token, action="undo", id=2))
@@ -212,7 +212,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn(b"2 / 2 days complete", self.client.get("/").data)
 
     def test_early_credit(self):
-        self.clock.today.return_value = date(2026, 12, 7)
+        self.clock.return_value = date(2026, 12, 7)
         self.assertEqual(self.post("/week", action="create", name="Treadmill", unit="hours",
                                    target="0.5", weekday=["0","1"]), 303)
         page = self.client.get("/").data
@@ -225,7 +225,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(self.post(action="log", id=2, day="2026-12-08", amount=1), 400)
         self.assertEqual(self.post(action="log", id=4, day="2026-12-14", amount=1), 400)
         self.assertEqual(self.post(action="log", id=4, day="2026-12-09", amount=1), 400)
-        self.clock.today.return_value = date(2026, 12, 8)
+        self.clock.return_value = date(2026, 12, 8)
         journal = self.client.get("/journal").data
         self.assertIn(b"Performed 2026-12-07", journal)
         self.assertIn(b"Applied to 2026-12-08", journal)
@@ -233,7 +233,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn(b"1 / 2 days complete", self.client.get("/").data)
 
     def test_future_only_checkbox(self):
-        self.clock.today.return_value = date(2026, 12, 7)
+        self.clock.return_value = date(2026, 12, 7)
         self.assertEqual(self.post("/week", action="create", name="Walk", unit="once", weekday=["1"]), 303)
         self.assertIn(b'value="2026-12-08" selected', self.client.get("/").data)
         for status in (303, 409):

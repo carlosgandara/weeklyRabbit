@@ -6,7 +6,7 @@ import json
 import sqlite3
 import time
 
-from flask import Blueprint, Response, abort, current_app, g, render_template, request, session
+from flask import Blueprint, Response, abort, current_app, g, jsonify, render_template, request, session
 from storage import connect, lock
 
 backups = Blueprint("backups", __name__)
@@ -37,6 +37,10 @@ def backup():
     with closing(connect()) as db, db:
         lock(db)
         data = snapshot(db)
+    return download(data)
+
+
+def download(data):
     with closing(sqlite3.connect(":memory:")) as target:
         target.execute("CREATE TABLE weekly_rabbit_v1(payload BLOB NOT NULL, signature TEXT NOT NULL)")
         target.execute("INSERT INTO weekly_rabbit_v1 VALUES(?,?)",(data,signature(data)))
@@ -44,7 +48,6 @@ def backup():
         payload = target.serialize()
     if len(payload)>7500000:
         abort(413,"Backup exceeds the online restore limit.")
-    session["backup"] = [signature(data), int(time.time())]
     return Response(payload, mimetype="application/vnd.sqlite3", headers={
         "Content-Disposition":"attachment; filename=weekly-rabbit.sqlite"})
 
@@ -68,35 +71,108 @@ def read_snapshot(file):
         abort(400,"Invalid Weekly Rabbit backup.")
 
 
-@backups.route("/import",methods=["GET","POST"])
-def restore():
-    if request.method=="GET":
-        return render_template("restore.html")
-    data = read_snapshot(request.files["file"])
-    goals, logs = json.loads(data)
-    if request.form.get("action") != "replace":
-        session.pop("backup",None)
-        session["preview"] = signature(data)
-        return render_template("restore.html",preview=True,goals=len(goals),logs=len(logs))
-    if session.get("preview") != signature(data) or request.form.get("agree")!="on":
-        abort(400,"Preview this file first.")
+def preview_key(data, current):
+    return signature(data + b":" + signature(current).encode())
+
+
+@backups.post("/import/backup")
+def before_import():
+    preview = session.get("preview")
+    if not preview or preview != request.form.get("preview_token"):
+        abort(400)
     with closing(connect()) as db, db:
         lock(db)
-        stamp, ts = session.get("backup",["",0])
-        if time.time()-ts>900 or stamp!=signature(snapshot(db)):
-            abort(409,"Download a fresh backup and retry within 15 minutes.")
-        db.execute("DELETE FROM goals WHERE owner=?",(g.uid,))
-        ids={}
-        for old,*values,days in goals:
-            new=db.execute("""INSERT INTO goals(owner,name,unit,target,start,repeats,until_day,
-                           archived,color,position) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id""",
-                           (g.uid,*values)).fetchone()[0]
-            ids[old]=new
-            if days:
-                db.execute("INSERT INTO schedules VALUES(?,?)",(new,days))
-        for old,*values in logs:
-            db.execute("INSERT INTO logs(goal,day,amount,performed_day) VALUES(?,?,?,?)",
-                       (ids[old],*values))
-    session.pop("preview",None)
-    session.pop("backup",None)
-    return render_template("restore.html",complete=True)
+        current = snapshot(db)
+    stamp = signature(current)
+    if session.get("preview_current") != stamp:
+        return jsonify(error="Your data changed. Preview the file again."), 409
+    response = download(current)
+    token = signature((preview + stamp + str(time.time_ns())).encode())
+    response.headers["X-Import-Backup"] = token
+    session["backup"] = [token, int(time.time())]
+    return response
+
+
+def version_conflict(goals, logs, existing):
+    # A recurring goal edit ends one version and moves later logs to a new ID.
+    # Never put them back on a version hidden from that week's dashboard.
+    def cutoffs(rows):
+        return {row[0]: row[6] or row[7] or "9999-12-31" for row in rows}
+
+    previous, current = cutoffs(goals), cutoffs(existing)
+    return any(key in current and current[key] <= day < previous[key]
+               for key, day, *_ in logs)
+
+
+def replace_dates(db, goals, logs, existing, dates):
+    for i in range(0, len(dates), 500):
+        batch = dates[i:i+500]
+        marks = ",".join("?" for _ in batch)
+        db.execute(f"""DELETE FROM logs WHERE goal IN (SELECT id FROM goals WHERE owner=?)
+                       AND day IN ({marks})""", (g.uid, *batch))
+    ids = {}
+    remaining = {row[0]: row for row in existing}
+    from collections import defaultdict
+    matches = defaultdict(list)
+    for row in existing:
+        matches[tuple(row[1:])].append(row[0])
+    for old, *values, days in goals:
+        if old in remaining:
+            ids[old] = old
+            remaining.pop(old)
+    for old, *values, days in goals:
+        if old in ids:
+            continue
+        candidates = matches[(*values, days)]
+        while candidates and candidates[-1] not in remaining:
+            candidates.pop()
+        if candidates:
+            ids[old] = candidates.pop()
+            remaining.pop(ids[old])
+            continue
+        new = db.execute("""INSERT INTO goals(owner,name,unit,target,start,repeats,until_day,
+                       archived,color,position) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id""",
+                       (g.uid,*values)).fetchone()[0]
+        ids[old] = new
+        if days:
+            db.execute("INSERT INTO schedules VALUES(?,?)",(new,days))
+    for old,*values in logs:
+        db.execute("INSERT INTO logs(goal,day,amount,performed_day) VALUES(?,?,?,?)",
+                   (ids[old],*values))
+
+
+@backups.route("/import", methods=["GET","POST"])
+def restore():
+    if request.method == "GET":
+        return render_template("profile_import.html", mode="Import Database")
+    data = read_snapshot(request.files["snapshot"])
+    goals, logs = json.loads(data)
+    incoming = {row[1] for row in logs}
+    with closing(connect()) as db, db:
+        lock(db)
+        current = snapshot(db)
+        existing, entries = json.loads(current)
+        if version_conflict(goals, logs, existing):
+            return jsonify(error="A goal changed or was archived after this backup. "
+                                 "Use a backup with the current goal versions. Nothing was replaced."), 409
+        matching = sorted(incoming.intersection(row[1] for row in entries))
+        preview = preview_key(data, current)
+        if request.form.get("action") != "import":
+            session.pop("backup", None)
+            session["preview"] = preview
+            session["preview_current"] = signature(current)
+            return jsonify(preview_token=preview, goals=len(goals), logs=len(logs),
+                           dates=matching[:30], date_count=len(matching), zone=g.user["zone"],
+                           replaced_logs=sum(row[1] in incoming for row in entries))
+        if session.get("preview") != preview or request.form.get("preview_token") != preview:
+            return jsonify(error="Your data changed. Preview the file again."), 409
+        if matching:
+            token, ts = session.get("backup", ["", 0])
+            if (not token or time.time()-ts > 900 or request.form.get("backup_token") != token
+                    or request.form.get("replace_confirmed") != "1"):
+                return jsonify(error="Download a fresh backup and confirm replacement."), 409
+        replace_dates(db, goals, logs, existing, matching)
+        snapshot(db)
+    for key in ("preview", "preview_current", "backup"):
+        session.pop(key, None)
+    return jsonify(location="/journal")

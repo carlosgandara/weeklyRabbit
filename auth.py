@@ -12,18 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-
-def browser_zone(fields):
-    name = fields.get("zone") or "UTC"
-    try:
-        ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError, TypeError):
-        return "UTC"
-    return name
-
-
+from dashboard_time import dashboard_zone
 import bcrypt
 import jwt
 from flask import (
@@ -146,7 +135,13 @@ def install_auth(app):
             owner = db.session.get(User, g.uid)
             if not owner or not owner.verified:
                 return signed_out_response()
-            g.user = dict(email=owner.email, zone=owner.zone, version=owner.version)
+            if "tz" in request.args or "offset" in request.args:
+                g.zone, label, session["browser_zone"] = dashboard_zone(
+                    request.args.get("tz"), request.args.get("offset", 0, type=int))
+            else:
+                saved = session.get("browser_zone", {"tz": owner.zone})
+                g.zone, label, _ = dashboard_zone(saved.get("tz"), saved.get("offset", 0))
+            g.user = dict(email=owner.email, zone=label, version=owner.version)
             g.login_id = login.id
             if not db.session.get(PolicyAcceptance, (login.user_id, TERMS_VERSION, PRIVACY_VERSION)):
                 if request.is_json:
@@ -317,9 +312,9 @@ def register():
         return render_form("Register", error, 400)
     password_hash = hash_password(password)
     insert = postgres_insert if db.engine.dialect.name == "postgresql" else sqlite_insert
-    record = insert(User).values(email=email, password_hash=password_hash, verified=False, zone=browser_zone(request.form), accepted=int(time()))
+    record = insert(User).values(email=email, password_hash=password_hash, verified=False, accepted=int(time()))
     user_id = db.session.execute(record.on_conflict_do_update(
-        index_elements=["email"], set_={"password": password_hash, "zone": browser_zone(request.form)},
+        index_elements=["email"], set_={"password": password_hash},
         where=User.verified.is_(False),
     ).returning(User.id)).scalar_one_or_none()
     if user_id is not None:
@@ -513,7 +508,7 @@ def neon_account(mode):
         if error := password_error(password):
             return jsonify(error=error), 400
         try:
-            user = User(email=email, password_hash=hash_password(password), verified=True, zone=browser_zone(body), accepted=int(time()))
+            user = User(email=email, password_hash=hash_password(password), verified=True, accepted=int(time()))
             db.session.add(user)
             db.session.flush()
             db.session.add(NeonIdentity(user_id=user.id, issuer=issuer, subject=subject))

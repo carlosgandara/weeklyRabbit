@@ -67,7 +67,7 @@ export function setupGoogleSignIn(client) {
         submit.disabled = true;
         show('Creating your account…');
         try {
-            await submitAccount(signupToken, {...Object.fromEntries(new FormData(policyForm)), zone: Intl.DateTimeFormat().resolvedOptions().timeZone});
+            await submitAccount(signupToken, Object.fromEntries(new FormData(policyForm)));
         } catch (error) {
             show(error.message);
         } finally {
