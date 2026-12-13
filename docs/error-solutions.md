@@ -52,3 +52,10 @@ Linux CI run 49168743346 failed before tests when Flask-SQLAlchemy tried creatin
 Brevo rejected a local recipient-free check with HTTP 401 due to IP restrictions. Production access, delivery and recovery remain open pending a check from the deployed service and a controlled inbox. Check provider authorization before changing sender settings.
 
 Linux run 49168852978 passed the container tests then failed at PostgreSQL startup with ModuleNotFoundError for psycopg. Specify postgresql+psycopg2 for the installed driver. Keep the disposable PostgreSQL boot and registration check in CI.
+
+### 2026-12-13 · Release 5a84c50
+CI run 49168951087 passed the non-root image build, 19 tests and PostgreSQL registration, isolation and Gunicorn checks. The two startup issues above are resolved. Email and identity responses were simulated in CI. Verified a backup before adding account tables and confirmed runtime access afterward.
+
+Railway deployed revision 5a84c50 successfully with two workers. Health, login, registration, forgotten password and the Google bundle returned 200. Signed-out requests for the dashboard and profile redirected. The recipient-free Brevo probe returned HTTP 401 with an outbound IP rejection. Email registration and reset remain blocked. Authorize the observed address in Brevo after confirming the rejection, then verify actual delivery and repeat after any outbound IP change. Keep IP restrictions enabled.
+
+Browser origin access was denied. Customer registration is unverified. Test verification and recovery with a controlled mailbox, both Google entry points with new identities, callback, session creation, goal logging, sign-out and returning sign-in with saved data. Do not close this incident until those checks pass.
