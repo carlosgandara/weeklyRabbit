@@ -36,13 +36,13 @@ app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
                   PERMANENT_SESSION_LIFETIME=timedelta(days=7))
 uri = app.config["DATABASE"].replace("postgres://", "postgresql://", 1)
 pg = uri.startswith("postgresql://")
-options = dict(poolclass=NullPool)
+options = dict(poolclass=NullPool, hide_parameters=True)
 if pg:
     options["execution_options"] = {"schema_translate_map": {None: "weekly_rabbit"}}
 else:
     options["creator"] = connect
 app.config.update(
-    SQLALCHEMY_DATABASE_URI=uri if pg else "sqlite:///" + str(Path("accounts.db").resolve()), SQLALCHEMY_ENGINE_OPTIONS=options,
+    SQLALCHEMY_DATABASE_URI=uri.replace("postgresql://", "postgresql+psycopg2://", 1) if pg else "sqlite:///" + str(Path("accounts.db").resolve()), SQLALCHEMY_ENGINE_OPTIONS=options,
     COOKIE_SECURE=production, JWT_SECRET_KEY=os.getenv("JWT_SECRET_KEY") or app.secret_key,
     BASE_URL=os.getenv("BASE_URL", "http://localhost:5000").rstrip("/"),
     EMAIL_FROM=os.getenv("EMAIL_FROM"), BREVO_API_KEY=os.getenv("BREVO_API_KEY"),

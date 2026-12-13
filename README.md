@@ -18,7 +18,7 @@ Copy .env.example to .env only if the latter is absent. Generate a unique privat
 
 ## Hosting
 
-The Docker image runs Gunicorn. The deployment target is Railway with PostgreSQL on Neon. Brevo delivers email verification and reset links. Google sign-in is optional. There is no automatic database setup on startup.
+The Docker image runs Gunicorn. The deployment target is Railway with PostgreSQL on Neon. Brevo delivers email verification and reset links. Google sign-in uses Neon Auth. Run `npm ci` and `npm run build:neon-auth` for local Google sign-in. There is no automatic database setup on startup.
 
 - [Deployment and rollback](docs/deployment.md)
 - [Storage](docs/database.md)
