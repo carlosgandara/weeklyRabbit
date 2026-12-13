@@ -1,21 +1,4 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{"Dashboard" if dashboard else "Weekly journal" if journal else "Accomplishments" if accomplishments else "Goals"}} · Weekly Rabbit</title>
-<link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="/static/finish-rabbit.png">
-{% macro fields(action,id=0) %}
-<input type="hidden" name="token" value="{{token}}">
-<input type="hidden" name="action" value="{{action}}">
-<input type="hidden" name="id" value="{{id}}">
-{% endmacro %}
-<header><nav><a class="brand" href="/"><img src="/static/finish-rabbit.png" width="49" alt="">Weekly Rabbit</a>
-<a href="/"{% if dashboard %} aria-current="page"{% endif %}>Dashboard</a>
-<a href="/week"{% if request.endpoint == "week" %} aria-current="page"{% endif %}>Goals</a>
-<a href="/journal?week={{week}}"{% if journal %} aria-current="page"{% endif %}>Journal</a>
-<a href="/accomplishments"{% if accomplishments %} aria-current="page"{% endif %}>Accomplishments</a></nav></header>
-<main>
+{% extends "base.html" %}{% block body %}
 {% set notice = session.pop('notice', none) %}
 {% if notice %}
 <div class="notice" role="status">{{'✓ Goal complete!' if notice.completed else 'Entry saved'}} · {{notice.name}}</div>
@@ -60,6 +43,7 @@
 {% if not g.schedule %}<div class="row"><span>{{'✓ Complete' if finished else ('To do' if once else (g.target-g.total)|fmt(g.unit) ~ ' left')}}</span>
 </div>
 {% endif %}
+{% if week==current %}{% include "manage.html" %}{% endif %}
 {% if week < current and not (once and finished) %}
 <button class="light" onclick="document.getElementById('log{{g.id}}').showModal()">Add missed entry</button>
 {% include "log.html" %}
@@ -68,6 +52,9 @@
 {% endif %}
 {% endif %}
 {% if request.endpoint == "week" and week==current %}
+{% if archived %}<section><details><summary>Archived goals</summary>
+{% for item in archived %}<form class="row" method="post">{{fields('restore',item.id)}}{{item.name}} <button class="light">Restore</button></form>{% endfor %}
+</details></section>{% endif %}
 <dialog id="new" aria-label="New weekly goal"><form method="post">
 {{fields('create')}}<h2>Add a goal</h2>
 <label>Goal name<input name="name" autofocus required maxlength="60" pattern=".*\S.*"></label>
@@ -84,6 +71,6 @@
 <div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button>Add goal</button></div>
 </form></dialog>
 {% endif %}
-<footer>Local prototype · Saved on this computer · Monday to Sunday</footer>
-</main></html>
+<footer>Monday to Sunday · {{g.user.zone}}</footer>
+{% endblock %}
 

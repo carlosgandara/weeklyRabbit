@@ -28,6 +28,10 @@
 <section>
 {% for l in logs %}
 <div class="row entry"><div><small>{% if l.performed_day and l.performed_day!=l.day %}Performed {{l.performed_day}} · Applied to {{l.day}}{% else %}{{l.day}}{% endif %}</small><br><b>{{l.name}}</b> · {{l.amount|fmt(l.unit)}}</div>
+{% if l.unit!='once' %}
+<details><summary>Edit</summary><form method="post">{{fields('edit-entry',l.id)}}
+<label>Amount<input type="number" name="amount" value="{{l.amount/100}}" min="{{l.unit|log_step}}" step="{{l.unit|log_step}}" required></label>
+<button>Save</button></form></details>{% endif %}
 <form method="post" onsubmit="return confirm('Remove this entry and update the total?')">{{fields('undo',l.id)}}<button class="light">Undo</button></form></div>
 {% else %}Your entries will appear here.{% endfor %}
 {% if logs|length==100 %}<small>Showing the latest 100 entries.</small>{% endif %}

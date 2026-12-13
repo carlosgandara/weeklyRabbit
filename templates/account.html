@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Rabbit</title><link rel="stylesheet" href="/static/style.css">
+<main class="access"><div class="hero"><img width="100" src="/static/finish-rabbit.png" alt=""><h1>Weekly Rabbit</h1></div>
+<section>
+{% if mode=='terms' %}
+<h2>Terms of Service</h2><p>December 13, 2026</p><p>Weekly Rabbit is a personal goal tracker for adults aged 18 and over. Keep your sign-in private, use only your own account and avoid entering other people’s private information. You may export your data and delete your account in You. Keep your own backups.</p>
+{% elif mode=='privacy' %}
+<h2>Privacy Policy</h2><p>December 13, 2026</p><p>Weekly Rabbit stores your email, password hash, account settings, policy acceptance, goals and entries. It stores your Google account identifier if you register with Google. The hosting and database services process these records. Brevo processes account emails when enabled. We use a session cookie for sign-in and request verification. You can download your records or delete the live account under You. Provider backups may retain earlier records until they expire.</p>
+{% else %}
+{% set titles={'login':'Sign in','register':'Create account','forgot':'Reset password','reset':'Set new password','verify':'Verify my email','setup':'Create account with Google','sent':'Check your email'} %}
+<h2>{{titles[mode]}}</h2>
+{% if message %}<p role="status">{{message}}</p>{% endif %}
+{% if mode!='sent' and (mode not in ['register','forgot'] or mail) %}
+<form method="post"><input type="hidden" name="token" value="{{session.token}}">
+{% if mode in ['login','register','forgot'] %}<label>Email<input type="email" name="email" required autocomplete="email"></label>{% endif %}
+{% if mode=='login' %}<label>Password<input type="password" autocomplete="current-password" name="password" required></label>
+{% elif mode in ['setup','verify','reset'] %}
+<input type="hidden" name="code" id="code"><input type="hidden" name="zone" id="zone">
+<script>document.querySelector('#code').value=location.hash.slice(1);document.querySelector('#zone').value=Intl.DateTimeFormat().resolvedOptions().timeZone;history.replaceState(null,'',location.pathname)</script>
+<label>New password<input type="password" autocomplete="new-password" name="password" minlength="10" required></label>
+<label>Repeat password<input type="password" autocomplete="new-password" name="confirm" required></label>
+{% if mode!='reset' %}{% include 'consent.html' %}{% endif %}
+{% endif %}
+<button>{{'Send verification link' if mode=='register' else titles[mode]}}</button></form>
+{% endif %}
+{% if google and mode in ['login','register'] %}<a class="google" href="/google"><img width="20" src="/static/google-g.svg" alt="">Continue with Google</a>{% endif %}
+{% if mode=='login' %}
+{% if mail or google %}<p><a href="/account/register">Create account</a></p>{% endif %}
+{% if mail %}<a href="/account/forgot">Forgot password?</a>{% else %}<p>Email registration and recovery are unavailable.</p>{% endif %}
+{% else %}<p><a href="/account/login">Back to sign in</a></p>{% endif %}
+{% endif %}
+</section><footer><a href="/policy/terms">Terms of Service</a> · <a href="/policy/privacy">Privacy Policy</a></footer></main></html>

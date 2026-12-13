@@ -7,7 +7,7 @@
 {% for g in goals %}
 {% set once=g.unit=='once' %}
 {% set finished=g.total>=g.target %}
-<button class="tile" style="background:{{loop.cycle('#ffb49c','#dfc5fa','#99e1c6','#abcffa','#ffe399')}}" onclick="document.getElementById('log{{g.id}}').showModal()" {% if (once and finished) or (g.schedule and not g.available) %}disabled{% endif %}>
+<button class="tile" style="background:{{g.color or loop.cycle('#ffb49c','#dfc5fa','#99e1c6','#abcffa','#ffe399')}}" onclick="document.getElementById('log{{g.id}}').showModal()" {% if (once and finished) or (g.schedule and not g.available) %}disabled{% endif %}>
 <b>{{g.name}}</b>
 {% if g.schedule %}
 <small>{{g.completed_days}} / {{g.schedule|length}} days complete</small>

@@ -1,16 +1,43 @@
 
 from contextlib import closing
 import secrets
-import sqlite3
+import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from flask import g as context
+from storage import connect, lock, verify
+from accounts import accounts
+from manage import manage, COLORS
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 
+from config import load_local
+
+load_local()
 app = Flask(__name__)
-app.secret_key = secrets.token_bytes(32)
-app.config["DATABASE"] = Path(__file__).with_name("weekly.db")
+production = os.getenv("REQUIRE_EXISTING_DATABASE") == "1"
+if production and (not os.getenv("DATABASE_URL") or len(os.getenv("SECRET_KEY","")) < 32):
+    raise RuntimeError("Set DATABASE_URL and a strong SECRET_KEY before deployment")
+app.config.update(DATABASE=os.getenv("DATABASE_URL","accounts.db"),
+                  SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
+                  SESSION_COOKIE_SECURE=production, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_NAME="weekly_rabbit", MAX_CONTENT_LENGTH=8388608,
+                  PERMANENT_SESSION_LIFETIME=timedelta(days=7))
+app.register_blueprint(accounts)
+if production:
+    with app.app_context():
+        verify()
+
+
+@app.get("/health")
+def health():
+    verify()
+    return {"ok": True}
+
+
 units = {
     "count": "Count",
     "hours": "Hours",
@@ -38,37 +65,6 @@ def quick_amounts(goal):
 
 def monday(day):
     return day - timedelta(days=day.weekday())
-
-
-def connect():
-    db = sqlite3.connect(app.config["DATABASE"])
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys=ON")
-    return db
-
-
-def initialize():
-    with closing(connect()) as db, db:
-        db.executescript("""
-        CREATE TABLE IF NOT EXISTS goals(
-          id INTEGER PRIMARY KEY, name TEXT NOT NULL, unit TEXT NOT NULL,
-          target INTEGER NOT NULL CHECK(target>0), start TEXT NOT NULL, repeats INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS schedules(
-          goal INTEGER PRIMARY KEY REFERENCES goals(id), weekdays TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS logs(
-          id INTEGER PRIMARY KEY, goal INTEGER NOT NULL REFERENCES goals(id),
-          day TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0),
-          created TEXT DEFAULT CURRENT_TIMESTAMP);
-        CREATE INDEX IF NOT EXISTS by_day ON logs(day, goal);
-        """)
-        db.execute("BEGIN IMMEDIATE")
-        if "performed_day" not in {r["name"] for r in db.execute("PRAGMA table_info(logs)")}:
-            db.execute("ALTER TABLE logs ADD COLUMN performed_day TEXT")
-        if not db.execute("SELECT 1 FROM goals LIMIT 1").fetchone():
-            db.executemany("INSERT INTO goals(name,unit,target,start,repeats) VALUES(?,?,?,?,1)",
-                           [(name, unit, target, monday(date.today()).isoformat()) for name, unit, target in
-                            [("Practice kicks", "count", 100000), ("Visit Mom", "hours", 300),
-                             ("Make $1,000", "dollars", 100000)]])
 
 
 def parse_day(value):
@@ -121,16 +117,19 @@ def duration(n):
 
 
 def weekly_progress(db, week, today):
+    owner = context.uid
     days = [week + timedelta(days=i) for i in range(7)]
     daily = {(r["goal"], r["day"]): r["total"] for r in db.execute("""
-        SELECT goal, day, sum(amount) AS total FROM logs
-        WHERE day BETWEEN ? AND ? GROUP BY goal, day
-    """, (str(week), str(days[-1])))}
+        SELECT goal, day, sum(amount) AS total FROM logs JOIN goals ON goals.id=logs.goal
+        WHERE owner=? AND day BETWEEN ? AND ? GROUP BY goal, day
+    """, (owner, str(week), str(days[-1])))}
     goals = []
     for row in db.execute("""
         SELECT g.*, s.weekdays FROM goals g LEFT JOIN schedules s ON s.goal=g.id
-        WHERE g.start=? OR (g.start<? AND g.repeats=1) ORDER BY g.id
-    """, (str(week), str(week))):
+        WHERE g.owner=? AND (g.start=? OR (g.start<? AND g.repeats=1))
+          AND (g.until_day IS NULL OR g.until_day>?) AND (g.archived IS NULL OR g.archived>?)
+        ORDER BY g.position,g.id
+    """, (owner, str(week), str(week), str(week), str(week))):
         g = dict(row)
         scheduled = [days[int(i)] for i in g["weekdays"] or ""]
         target = g["target"]
@@ -157,7 +156,7 @@ def home():
     if dashboard and request.method == "GET" and "week" in request.args:
         return redirect(url_for("week", week=request.args["week"]))
     journal = request.endpoint == "journal"
-    today = date.today()
+    today = date.today() if app.testing else datetime.now(ZoneInfo(context.user["zone"])).date()
     current = monday(today)
     week = monday(parse_day(request.args.get("week", today.isoformat())))
     if week > current or week.year < 1900:
@@ -168,7 +167,7 @@ def home():
         if request.method == "POST":
             if request.form.get("token") != token:
                 abort(403)
-            db.execute("BEGIN IMMEDIATE")
+            lock(db)
             action = request.form.get("action")
             if action == "create":
                 name = request.form.get("name", "").strip()
@@ -182,16 +181,28 @@ def home():
                     abort(400)
                 schedule = "".join(sorted(set(selected)))
                 target = amount("target", unit, bool(schedule))
-                goal_id = db.execute("INSERT INTO goals(name,unit,target,start,repeats) VALUES(?,?,?,?,?)",
-                                     (name, unit, target, str(week), int("repeat" in request.form))).lastrowid
+                goal_id = db.execute("INSERT INTO goals(owner,name,unit,target,start,repeats) VALUES(?,?,?,?,?,?) RETURNING id",
+                                     (context.uid, name, unit, target, str(week), int("repeat" in request.form))).fetchone()[0]
                 if schedule:
                     db.execute("INSERT INTO schedules VALUES(?,?)", (goal_id, schedule))
+            elif action in ("edit", "archive", "restore", "up", "down"):
+                if week != current:
+                    abort(400)
+                manage(db, action, week, amount)
+            elif action == "edit-entry":
+                row = db.execute("""SELECT g.unit FROM logs l JOIN goals g ON l.goal=g.id
+                     WHERE l.id=? AND g.owner=? AND l.day BETWEEN ? AND ?""",
+                     (request.form["id"],context.uid,str(week),str(end))).fetchone()
+                if not row or row["unit"] == "once":
+                    abort(404)
+                db.execute("UPDATE logs SET amount=? WHERE id=?",
+                           (amount("amount",row["unit"]),request.form["id"]))
             elif action == "undo":
-                db.execute("DELETE FROM logs WHERE id=? AND day BETWEEN ? AND ?",
-                           (request.form["id"], str(week), str(end)))
+                db.execute("DELETE FROM logs WHERE id=? AND day BETWEEN ? AND ? AND goal IN (SELECT id FROM goals WHERE owner=?)",
+                           (request.form["id"], str(week), str(end), context.uid))
             elif action == "log":
                 day = parse_day(request.form.get("day"))
-                goal = db.execute("SELECT g.*, s.weekdays FROM goals g LEFT JOIN schedules s ON s.goal=g.id WHERE g.id=?", (request.form["id"],)).fetchone()
+                goal = db.execute("SELECT g.*, s.weekdays FROM goals g LEFT JOIN schedules s ON s.goal=g.id WHERE g.id=? AND g.owner=? AND (until_day IS NULL OR until_day>?) AND (archived IS NULL OR archived>?)", (request.form["id"],context.uid,str(week),str(week))).fetchone()
                 if not goal or not week <= day <= end or goal["start"] > str(week):
                     abort(400)
                 if not goal["repeats"] and goal["start"] != str(week):
@@ -221,6 +232,9 @@ def home():
                 return redirect("/", 303)
             return redirect(url_for(request.endpoint, week=str(week)), 303)
         goals, daily, days = weekly_progress(db, week, today)
+        archived = []
+        if request.endpoint == "week" and week == current:
+            archived = db.execute("SELECT id,name FROM goals WHERE owner=? AND archived IS NOT NULL AND until_day IS NULL ORDER BY id DESC", (context.uid,)).fetchall()
         logs, history = [], {}
         if accomplishments:
             for offset in range(1, 5):
@@ -231,10 +245,10 @@ def home():
                     history[start] = wins
         if journal:
             logs = db.execute("""SELECT l.*,g.name,g.unit FROM logs l JOIN goals g ON g.id=l.goal
-                                WHERE day BETWEEN ? AND ? ORDER BY COALESCE(l.performed_day,l.day) DESC,l.id DESC LIMIT 100""",
-                              (str(week), str(end))).fetchall()
+                                WHERE g.owner=? AND day BETWEEN ? AND ? ORDER BY COALESCE(l.performed_day,l.day) DESC,l.id DESC LIMIT 100""",
+                              (context.uid, str(week), str(end))).fetchall()
     return render_template("index.html", goals=goals, dashboard=dashboard, journal=journal, daily=daily, history=history, accomplishments=accomplishments,
-                           days=days,
+                           days=days, archived=archived, colors=COLORS,
                            today=today, logs=logs, token=token, units=units,
                            week=week, end=end, last=min(today,end), current=current,
                            previous=week-timedelta(days=7), following=week+timedelta(days=7),
@@ -242,6 +256,7 @@ def home():
 
 
 if __name__ == "__main__":
-    initialize()
+    with app.app_context():
+        verify()
     app.run(host="127.0.0.1", port=5178)
 

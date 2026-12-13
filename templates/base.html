@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{"Dashboard" if dashboard else "Weekly journal" if journal else "Accomplishments" if accomplishments else "Goals"}} · Weekly Rabbit</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/finish-rabbit.png">
+{% macro fields(action,id=0) %}
+<input type="hidden" name="token" value="{{session.token}}">
+<input type="hidden" name="action" value="{{action}}">
+<input type="hidden" name="id" value="{{id}}">
+{% endmacro %}
+<header><nav><a class="brand" href="/"><img src="/static/finish-rabbit.png" width="49" alt="">Weekly Rabbit</a>
+<a href="/"{% if dashboard %} aria-current="page"{% endif %}>Dashboard</a>
+<a href="/week"{% if request.endpoint == "week" %} aria-current="page"{% endif %}>Goals</a>
+<a href="/journal{% if week %}?week={{week}}{% endif %}"{% if journal %} aria-current="page"{% endif %}>Journal</a>
+<a href="/accomplishments"{% if accomplishments %} aria-current="page"{% endif %}>Accomplishments</a><a href="/you">You</a></nav></header>
+<main>{% block body %}{% endblock %}</main></html>

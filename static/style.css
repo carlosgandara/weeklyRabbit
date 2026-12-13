@@ -106,3 +106,13 @@ nav{flex-wrap:wrap;justify-content:center;padding:10px 0}
 #preview{display:block;background:#f5eef4;border-radius:10px;padding:10px;font-size:14px}
 #targetRow[hidden]{display:none}
 .scheduled{background:#eff8f4;color:#14553d}
+.access{max-width:440px}
+.access button,.google{width:100%;min-height:44px}
+.google{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #747775;border-radius:24px;margin:12px auto;background:white;color:#1f1f1f;font:500 15px Arial}
+summary{cursor:pointer;font-weight:bold}
+.danger{color:#a11b29;background:white}
+button.danger:hover{background:#ffe0e0}
+a:focus-visible,button:focus-visible{outline:3px solid #2566bc;outline-offset:3px}
+nav{flex-wrap:wrap}
+@media(max-width:510px){nav{display:flex;justify-content:center;gap:9px;font-size:14px}}
+@media print{nav,footer,button,form{display:none!important}body{background:white}}

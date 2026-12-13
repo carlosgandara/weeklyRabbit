@@ -1,0 +1,12 @@
+<details><summary>Edit goal</summary>
+<form method="post">{{fields('edit',g.id)}}
+<label>Goal name<input name="name" maxlength="60" required value="{{g.name}}"></label>
+{% if not once %}<label>{{'Daily' if g.schedule else 'Weekly'}} target · {{units.get(g.unit,g.unit)}}
+<input type="number" name="target" step="{{'0.01' if g.schedule and g.unit=='hours' else '1'}}" value="{{g.per_day/100}}" required></label>{% endif %}
+<label>Color<select name="color">{% for value,title in colors.items() %}<option value="{{value}}" {% if g.color==value %}selected{% endif %}>{{title}}</option>{% endfor %}</select></label>
+<label><input type="checkbox" name="repeat" {% if g.repeats %}checked{% endif %}> Repeat every week</label>
+<button>Save from this week</button></form>
+<form method="post" class="actions"><input type="hidden" name="token" value="{{session.token}}"><input type="hidden" name="id" value="{{g.id}}">
+<button class="light" name="action" value="up">Move up</button>
+<button class="light" name="action" value="down">Move down</button>
+<button class="danger" name="action" value="archive" onclick="return confirm('Remove from active goals? You can restore this goal later.')">Archive</button></form></details>

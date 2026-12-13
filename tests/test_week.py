@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import app
+from storage import setup, verify
 
 
 class WeeklyTests(unittest.TestCase):
@@ -18,8 +19,18 @@ class WeeklyTests(unittest.TestCase):
         self.clock = clock.start()
         self.addCleanup(clock.stop)
         self.clock.today.return_value = date(2026, 12, 13)
-        app.initialize()
+        context = app.app.app_context()
+        context.push()
+        self.addCleanup(context.pop)
+        setup()
+        from contextlib import closing
+        with closing(app.connect()) as db, db:
+            db.execute("INSERT INTO users(email,password,accepted,policy) VALUES('a@example.invalid','-',0,'2026-12-13')")
+            for name, unit, target in [("Practice kicks","count",100000),("Visit Mom","hours",300),("Make $1,000","dollars",100000)]:
+                db.execute("INSERT INTO goals(owner,name,unit,target,start,repeats) VALUES(1,?,?,?,'2026-12-07',1)", (name,unit,target))
         self.client = app.app.test_client()
+        with self.client.session_transaction() as session:
+            session.update(uid=1,version=1)
         self.assertEqual(self.client.get("/").status_code, 200)
         with self.client.session_transaction() as session:
             self.token = session["token"]
@@ -34,7 +45,7 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(self.post(action="log", id=4, day="2026-12-13"), code)
         self.assertIn(b"1 of 4", self.client.get("/week").data)
         self.clock.today.return_value = date(2026, 12, 14)
-        app.initialize()
+        verify()
         page = self.client.get("/week").data
         self.assertIn(b"0 of 3", page)
         self.assertNotIn(b"650 <span>of 1,000", page)
@@ -97,13 +108,13 @@ class WeeklyTests(unittest.TestCase):
         from contextlib import closing
         with closing(app.connect()) as db, db:
             db.execute("UPDATE goals SET unit='kicks' WHERE id=1")
-        app.initialize()
+        verify()
         self.assertEqual(self.post(action="log", id=1, day="2026-12-13", amount=30), 303)
         self.assertIn(b"30 kicks", self.client.get("/journal").data)
 
     def test_measurement_choices(self):
         page = self.client.get("/week").get_data(as_text=True)
-        self.assertEqual(page.count("<option "), 7)
+        self.assertEqual(page.split('name="unit"')[1].split("</select>")[0].count("<option "), 7)
         for label in ("Count", "Hours", "Dollars", "Pages", "Visits", "Times", "Checkbox"):
             self.assertIn(f">{label}</option>", page)
         for goal_id, unit in enumerate(("pages", "visits", "times"), 4):
@@ -172,7 +183,7 @@ class WeeklyTests(unittest.TestCase):
         fields = dict(action="create", name="Treadmill", unit="hours", target="0.5", repeat="on")
         self.assertEqual(self.post("/week", weekday=["7"], **fields), 400)
         self.assertEqual(self.post("/week", weekday=["0","1"], **fields), 303)
-        app.initialize()
+        verify()
         self.assertIn(b"Mon, Tue", self.client.get("/week").data)
         self.assertIn(b"30 min", self.client.get("/journal").data)
         self.assertEqual(self.post(action="log", id=4, day="2026-12-09", amount=1), 400)
