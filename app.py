@@ -1,5 +1,7 @@
 from contextlib import closing
 import secrets
+import time
+from hashlib import sha256
 import os
 from datetime import datetime
 from flask import g as context
@@ -20,6 +22,7 @@ from reports import reports
 
 load_local()
 app = Flask(__name__)
+app.jinja_env.globals["new_entry_id"] = lambda: secrets.token_hex(16)
 production = os.getenv("REQUIRE_EXISTING_DATABASE") == "1"
 if production:
     missing = [key for key in ("DATABASE_URL", "SECRET_KEY") if not os.getenv(key, "").strip()]
@@ -187,6 +190,24 @@ def weekly_progress(db, week, today):
     return goals, daily, days
 
 
+def claim_entry(db, goal_id):
+    """Claim a form once under the account lock, in the same transaction as its log."""
+    entry = request.form.get("entry_id", "")
+    if len(entry) != 32 or any(ch not in "0123456789abcdef" for ch in entry):
+        abort(400, "Reload your dashboard and try again.")
+    digest = sha256(f"{context.uid}:{goal_id}:{entry}".encode()).hexdigest()
+    now = int(time.time())
+    # Reserve a namespace for short-lived receipts in the existing attempts table.
+    if secrets.randbelow(16) == 0:
+        db.execute("""DELETE FROM attempts WHERE bucket IN
+                      (SELECT bucket FROM attempts WHERE bucket LIKE ? AND expires < ? LIMIT 64)""",
+                   ("entry:%", now))
+    key = "entry:" + digest
+    return db.execute("""INSERT INTO attempts(bucket,hits,expires) VALUES(?,1,?)
+                        ON CONFLICT(bucket) DO NOTHING RETURNING bucket""",
+                      (key, now + 86400)).fetchone() is not None
+
+
 def local_today():
     return datetime.now(context.zone).date()
 
@@ -259,12 +280,14 @@ def home():
                     if str(day.weekday()) not in goal["weekdays"]:
                         abort(400)
                     start_day = end_day = day
+                entry = amount("amount", goal["unit"])
+                if not claim_entry(db, goal["id"]):
+                    return redirect("/" if dashboard else url_for(request.endpoint, week=str(week)), 303)
                 previous_total = db.execute(
                     "SELECT COALESCE(sum(amount),0) FROM logs WHERE goal=? AND day BETWEEN ? AND ?",
                     (goal["id"], str(start_day), str(end_day))).fetchone()[0]
                 if goal["unit"] == "once" and previous_total:
                     abort(409)
-                entry = amount("amount", goal["unit"])
                 db.execute("INSERT INTO logs(goal,day,amount,performed_day) VALUES(?,?,?,?)",
                            (goal["id"], str(day), entry, str(min(today, day))))
                 session["notice"] = {

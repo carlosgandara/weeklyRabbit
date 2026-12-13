@@ -1,4 +1,6 @@
 import tempfile
+import secrets
+import re
 import unittest
 from datetime import date
 from pathlib import Path
@@ -42,7 +44,30 @@ class WeeklyTests(unittest.TestCase):
             self.token = session["csrf_token"]
 
     def post(self, path="/", **data):
+        if data.get("action") == "log":
+            data.setdefault("entry_id",secrets.token_hex(16))
         return self.client.post(path, data=dict(token=self.token, **data)).status_code
+
+    def test_visit_retry_and_progress(self):
+        self.assertEqual(self.post("/week", action="create", name="Gym", unit="visits", target=2),303)
+        def form():
+            page = self.client.get("/").get_data(as_text=True)
+            dialog = page.split('<dialog id="log4"')[1].split("</dialog>")[0]
+            return re.search(r'name="entry_id" value="([0-9a-f]+)"',dialog)[1]
+        request = dict(action="log",id=4,day="2026-12-13",amount=1,entry_id=form())
+        for _ in range(2):
+            self.assertEqual(self.post(**request),303)
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertEqual(page.count("1 of 2 visits"),2)
+        self.assertNotIn("Goal complete!",page)
+        from contextlib import closing
+        with closing(app.connect()) as db:
+            self.assertEqual(tuple(db.execute("SELECT count(*),sum(amount) FROM logs WHERE goal=4").fetchone()),(1,100))
+        request["entry_id"]=form()
+        self.assertEqual(self.post(**request),303)
+        self.assertIn(b"2 of 2 visits",self.client.get("/").data)
+        self.assertEqual(self.post(action="log",id=1,day="2026-12-13",amount=100),303)
+        self.assertIn(b"100 of 1,000",self.client.get("/").data)
 
     def test_week(self):
         self.assertEqual(self.post(action="log", id=1, day="2026-12-07", amount=650), 303)
@@ -86,10 +111,10 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn(b"+30 min", page)
         self.assertNotIn(b"<article", page)
         result = self.client.post("/?week=2026-12-07", data=dict(
-            token=self.token, action="log", id=2, day="2026-12-13", amount="0.5"),
+            token=self.token, entry_id=secrets.token_hex(16), action="log", id=2, day="2026-12-13", amount="0.5"),
             follow_redirects=True)
         self.assertIn(b"Entry saved", result.data)
-        self.assertIn(b"2.5 hr left", result.data)
+        self.assertIn(b"0.5 of 3 hr", result.data)
         self.assertIn(b"0.5 hr", self.client.get("/journal").data)
 
 
@@ -101,11 +126,11 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn(b"Add goal", page)
         self.assertNotIn(b'aria-label="Log progress"', page)
         self.assertEqual(self.post("/week", action="create", name="Read pages", unit="count", target=50), 303)
-        self.assertIn(b"50 left", self.client.get("/").data)
+        self.assertIn(b"0 of 50", self.client.get("/").data)
 
         self.assertNotIn(b'name="label"', page)
         self.assertEqual(self.post(action="log", id=4, day="2026-12-13", amount=15), 303)
-        self.assertIn(b"35 left", self.client.get("/").data)
+        self.assertIn(b"15 of 50", self.client.get("/").data)
         self.assertIn(b"15 <span>of 50", self.client.get("/week").data)
         self.assertNotIn(b"15 count", self.client.get("/journal").data)
 
@@ -126,7 +151,7 @@ class WeeklyTests(unittest.TestCase):
         for goal_id, unit in enumerate(("pages", "visits", "times"), 4):
             self.assertEqual(self.post("/week", action="create", name="Test", unit=unit, target=7), 303)
             self.assertEqual(self.post(action="log", id=goal_id, day="2026-12-13", amount=2), 303)
-            self.assertIn(f"5 {unit} left".encode(), self.client.get("/").data)
+            self.assertIn(f"2 of 7 {unit}".encode(), self.client.get("/").data)
             self.assertIn(f"2 {unit}".encode(), self.client.get("/journal").data)
 
     def test_whole_targets_and_unit_specific_logs(self):
@@ -148,7 +173,7 @@ class WeeklyTests(unittest.TestCase):
 
     def test_journal_progress_and_celebration(self):
         def log(goal_id, value):
-            return self.client.post("/", data=dict(token=self.token, action="log",
+            return self.client.post("/", data=dict(token=self.token, entry_id=secrets.token_hex(16), action="log",
                 id=goal_id, amount=value, day="2026-12-13"), follow_redirects=True).data
         effect = b'class="confetti"'
         self.assertIn(b'class="confetti entry-burst"', log(2, 1))

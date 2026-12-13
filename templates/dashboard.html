@@ -9,10 +9,11 @@
 {% set finished=g.total>=g.target %}
 <button class="tile" style="background:{{g.color or loop.cycle('#ffb49c','#dfc5fa','#99e1c6','#abcffa','#ffe399')}}" onclick="document.getElementById('log{{g.id}}').showModal()" {% if (once and finished) or (g.schedule and not g.available) %}disabled{% endif %}>
 <b>{{g.name}}</b>
+{% if not once %}<small>{{'✓ ' if finished else ''}}{{progress_text(g.total,g.target,g.unit)}}</small>{% endif %}
 {% if g.schedule %}
 <small>{{g.completed_days}} / {{g.schedule|length}} days complete</small>
 <small>{% for d in g.schedule %}{{d.strftime('%a')}}{{', ' if not loop.last}}{% endfor %}</small>
-{% else %}<small>{{'✓ Complete' if finished else 'Mark complete' if once else (g.target-g.total)|fmt(g.unit) ~ ' left'}}</small>{% endif %}
+{% elif once %}<small>{{'✓ Complete' if finished else 'Mark complete'}}</small>{% endif %}
 </button>
 {% include "log.html" %}
 {% endfor %}

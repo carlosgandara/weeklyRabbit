@@ -1,8 +1,10 @@
-<dialog id="log{{g.id}}" aria-label="Log progress"><form method="post" action="{{request.path}}?week={{week}}">
-{{fields('log',g.id)}}<h2>{{g.name}}</h2>
+<dialog id="log{{g.id}}" aria-label="Log progress"><form method="post" onsubmit="if(this.dataset.saving)return false;this.dataset.saving='1';this.querySelectorAll('button').forEach(b=>b.disabled=true);this.querySelector('[type=submit]').textContent='Saving…'" action="{{request.path}}?week={{week}}">
+{{fields('log',g.id)}}<input type="hidden" name="entry_id" value="{{new_entry_id()}}">
+<h2>{{g.name}}</h2>
+{% if not once %}<p>{{progress_text(g.total,g.target,g.unit)}}{% if g.schedule %} this week{% endif %}</p>{% endif %}
 {% if g.schedule %}
 <label>Scheduled day<select name="day" required>
-{% for d in g.available %}<option value="{{d}}"{% if d==g.default_day %} selected{% endif %}>{{d.strftime('%a, %b %d')}}{% if d>today %} · Early{% endif %}{% if not once %} · {{daily.get((g.id,d.isoformat()),0)|fmt(g.unit)}} / {{g.per_day|fmt(g.unit)}}{% endif %}</option>{% endfor %}
+{% for d in g.available %}<option value="{{d}}"{% if d==g.default_day %} selected{% endif %}>{{d.strftime('%a, %b %d')}}{% if d>today %} · Early{% endif %}{% if not once %} · {{progress_text(daily.get((g.id,d.isoformat()),0),g.per_day,g.unit)}}{% endif %}</option>{% endfor %}
 </select></label>
 {% if g.available and g.available[-1]>today %}<small>Choose a future day to give it credit for work done today.</small>{% endif %}
 {% endif %}
@@ -13,5 +15,5 @@
 {% set step = g.unit|log_step %}
 <label>Amount{% if g.unit!='count' %} in {{g.unit}}{% endif %}<input autofocus name="amount" type="number" step="{{step}}" min="{{step}}" inputmode="{{'numeric' if step=='1' else 'decimal'}}" max="1000000000" required></label>{% endif %}
 {% if not g.schedule %}<label>Date<input name="day" type="date" value="{{last}}" min="{{week}}" max="{{last}}" required></label>{% endif %}
-<div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button>{{'Mark complete' if once else 'Save entry'}}</button></div>
+<div class="row"><button class="light" type="button" onclick="this.closest('dialog').close()">Cancel</button><button type="submit">{{'Mark complete' if once else 'Save entry'}}</button></div>
 </form></dialog>

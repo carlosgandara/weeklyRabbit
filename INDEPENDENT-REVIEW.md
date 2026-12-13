@@ -1,27 +1,21 @@
-# Independent source review, December 13, 2026
+# Independent review of logging and progress, December 13, 2026
 
 Reviewer: independent_review
 Decision: pass
-Source: afe8cbe8cc2014c20c27ec7111f52fc8db69c124ce19a7abd8b721c2144a7561
-Comparison: c6db71aec0359fa72b0efd4827b656042316ba3799448860599447af0e65caf3
+Source: d57f6166310f886cba33a155093dfb7ca0f5e9e2af7e759d68813c9a46cad76d
+Comparison: b21e954e591e650b1eaaad494f44293b539bdfdd98e5ebb408a0c7faead4cebd
 Open blockers: none
 
-## Documentation-only follow-up
+## Source review
 
-The decision above applies only to this documentation update. Compared the staged tree to de62660. The only changes before updating this review were the incident entry in docs/error-solutions.md and the tree hash in REFERENCE-COMPARISON.md. Application code, tests and release settings are unchanged.
+Compared the staged change with APPROVED-DIFFERENCES.md, REFERENCE-COMPARISON.md and Timer Tracker's saveTimer in static/js/app.js. All 24 normalized source hashes match the reference working tree. The three protected hash updates correspond to the logging scope, server write and shared progress formatter.
 
-Production readiness remains blocked. The incident record reports a new Brevo HTTP 401 and denied browser access. This review did not retest live delivery, verification, recovery, Google callbacks or signed-in persistence.
+The form disables controls while saving. The server validates and claims the form identifier under the account lock in the same transaction as the entry. Receipts are scoped by account and goal and retained for at least 24 hours. A new form can immediately log additional work. No historical entries are rewritten.
 
-## Original source review of de62660
+Dashboard tiles and dialogs show logged progress against targets. Scheduled goals keep the established weekly credit limit per day and show the day's actual amount in the selector. Checked count formatting, visits, hours, checkbox behavior and separate scheduled dates.
 
-Compared the staged implementation with APPROVED-DIFFERENCES.md and the working Timer Tracker reference at 1c993b68eb1c1171d420a5148ea8376fd8d5ed94, including its local account throttling patch. Independently recomputed all 24 normalized shared entries and the reference auth.py hash. All matched the baseline. Reviewed the source substitutions, account forms and handlers, deployment and database configuration, private navigation, browser time zones, import and reporting changes.
+## Evidence and limitations
 
-- The manual profile zone control and update handler are gone. Journal uses the browser zone and handles legacy offsets. The boundary test distinguishes Los Angeles and Tokyo on the same UTC instant.
-- Password and deletion flows use the reference confirmations, rate limiting and locks. Password changes revoke other sessions. Weekly Rabbit retains its own goal storage and session scope.
-- Import preserves unrelated dates and requires a fresh backup and confirmation for overlapping dates. In the first candidate I reproduced missing progress after restoring two pages to an expired recurring goal version. The revised preview and apply both reject the conflict with HTTP 409. The regression confirms that 10 pages remain against a 12-page target.
-- Reports use scheduled dates, keep performed dates in CSV and rank totals within each unit. The print template includes charts. The reference runtime and worker count are used with Weekly Rabbit startup safeguards.
-- The comparison check binds this record to the staged tree and comparison. Missing or stale records, unauthorized difference IDs and shared source drift fail the checks. The file records reviewer evidence. It does not independently authenticate the author.
+All 24 local application tests and six comparison tests passed. On a disposable SQLite database I also submitted the same form simultaneously from two clients sharing a signed-in session. Both requests redirected and the dashboard showed 1 of 2 visits. The regression suite separately checked one stored row, an immediate intentional second visit and 100 of 1,000 progress.
 
-## Verification limits
-
-Local runs passed all 23 application tests and 6 release-check tests. Email and Google responses were simulated.
+This decision covers source review only. Final CI, PostgreSQL, browser double-click and deployed behavior need verification. The existing Brevo incident and live email and Google registration checks remain outside this approval.

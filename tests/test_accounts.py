@@ -1,6 +1,7 @@
 from contextlib import closing
 from pathlib import Path
 import tempfile
+import secrets
 import unittest
 from unittest.mock import patch
 from datetime import date, timedelta
@@ -24,6 +25,8 @@ class AccountTests(unittest.TestCase):
     def post(self, path, **fields):
         with self.client.session_transaction() as session:
             fields["token"] = session["csrf_token"]
+        if fields.get("action") == "log":
+            fields.setdefault("entry_id",secrets.token_hex(16))
         return self.client.post(path,data=fields)
 
     def register(self, email="test@example.invalid"):
@@ -42,7 +45,11 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(self.client.get("/").status_code,303)
         self.register()
         self.post("/week",action="create",unit="pages",target=5,name="Private")
-        self.post("/",action="log",id=1,day=self.today,amount=2)
+        entry_id = secrets.token_hex(16)
+        for _ in range(2):
+            self.assertEqual(self.post("/",action="log",id=1,day=self.today,amount=2,
+                                       entry_id=entry_id).status_code,303)
+        self.assertIn(b"2 of 5 pages",self.client.get("/").data)
         self.assertIn(b"Private",self.client.get("/journal").data)
         self.post("/logout")
         self.register("other@example.invalid")
@@ -62,7 +69,7 @@ class AccountTests(unittest.TestCase):
         self.register()
         self.post("/week",action="create",name="Walk",unit="visits",target=3,repeat="on")
         self.post("/week",action="edit",id=1,name="Gym",target=5,color="#abcffa",repeat="on")
-        self.assertIn(b"5 visits left",self.client.get("/").data)
+        self.assertIn(b"0 of 5 visits",self.client.get("/").data)
         self.post("/week",action="archive",id=1)
         self.assertNotIn(b"Gym",self.client.get("/").data)
         self.post("/week",action="restore",id=1)
@@ -119,7 +126,7 @@ class AccountTests(unittest.TestCase):
                 result=self.post("/import",action=action,snapshot=(io.BytesIO(saved),"saved.sqlite"))
                 self.assertEqual(result.status_code,409)
                 self.assertIn("goal changed",result.json["error"])
-                self.assertIn(b"10 pages left",self.client.get("/").data)
+                self.assertIn(b"2 of 12 pages",self.client.get("/").data)
 
     def test_matching_dates_only(self):
         import io

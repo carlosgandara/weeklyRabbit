@@ -6,6 +6,9 @@
 <title>{{mode or "Dashboard" if mode or dashboard else "Weekly journal" if journal else "Accomplishments" if accomplishments else "Goals"}} · Weekly Rabbit</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="icon" href="/static/finish-rabbit.png">
+{% macro progress_text(value,target,unit) -%}
+{{value|fmt('dollars' if unit=='dollars' else 'count')}} of {{target|fmt({'visits':'visit','pages':'page','times':'time'}.get(unit,unit) if target==100 else unit)}}
+{%- endmacro %}
 {% macro fields(action,id=0) %}
 <input type="hidden" name="token" value="{{csrf_token()}}">
 <input type="hidden" name="action" value="{{action}}">

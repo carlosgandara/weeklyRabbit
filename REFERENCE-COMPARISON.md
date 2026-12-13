@@ -2,9 +2,11 @@
 
 Reference revision `timer-tracker@1c993b68eb1c1171d420a5148ea8376fd8d5ed94`
 
-Reviewed tree `afe8cbe8cc2014c20c27ec7111f52fc8db69c124ce19a7abd8b721c2144a7561`
+Reviewed tree `d57f6166310f886cba33a155093dfb7ca0f5e9e2af7e759d68813c9a46cad76d`
 
 ## Before editing
+
+December 13 logging correction. The user requested one save per action and progress as 1 of 2 visits or 100 of 1,000. Timer Tracker static/js/app.js uses a pending submission and disables the control while saving. Apply that behavior to Weekly Rabbit forms and use a transactionally claimed submission ID for retries. Preserve existing entries. Keep Hobby and check the actual Brevo rejection after deployment.
 
 Rebuild scope on December 13, 2026. Restore the reference profile, browser time zone, account protections, import confirmation, report and navigation behavior. Reuse the reference deployment and database conventions while retaining the existing Weekly Rabbit schema and startup safeguards. Compare shared implementations and require independent review. The user requested weekly goal tracking, a separate database and deployment, and Timer Tracker account workflows. No approval was given for a manual time-zone control.
 
@@ -21,6 +23,8 @@ Rebuild scope on December 13, 2026. Restore the reference profile, browser time 
 | Deployment | railway.toml and Dockerfile | Dockerfile | isolation, enforcement | requested | User requested a separate protected Railway service. Preserve existing database guard, unprivileged image and readiness checks | .github/workflows/boot.yml |
 | Import | profile_import.py and static/js/profile-import.js | backup.py | goals, isolation | requested | User requested goal data. Use matching scheduled dates and preserve the existing signed account backup format | tests/test_accounts.py |
 | Report | app.py and templates/time_report.html | reports.py | goals, brand | requested | User requested distinct goal units. Rank totals within each unit and retain period, CSV and print controls | tests/test_accounts.py |
+
+| Logging | static/js/app.js saveTimer pending save and disabled control | templates/log.html | goals | requested | User requested one entry for one visit and totals after logging | tests/test_week.py |
 
 ## Verification
 
