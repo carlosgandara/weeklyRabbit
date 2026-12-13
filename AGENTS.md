@@ -49,3 +49,20 @@ Weekly Rabbit is an independent account-based application. Keep its code, data a
 
 - Before debugging, building or deploying, check [Errors and solutions](docs/error-solutions.md) for matching symptoms. Follow the evidence for the current revision.
 - Add or update an entry for each failure. Record the first useful error, impact, cause, fix, verification and regression check. Leave unresolved causes explicitly open. Promote verified reusable lessons to the local shared log when available. Exclude secrets, account data and full logs.
+
+## Customer registration and release verification
+
+- When asked to reuse a working authentication system, inspect and reuse its registration, sign-in, verification and recovery flows. Disclose any required differences before changing the workflow. Keep each app's credentials, accounts and data separate.
+- For apps offering self-registration, test every intended entry point on the deployed revision from a fresh signed-out browser with disposable accounts. Verify actual email delivery, verification links and password recovery. Test Google registration, the provider callback, the app session and returning-user sign-in separately when offered.
+- Complete a core task, sign out, confirm private pages are protected, sign back in and verify the saved data. Direct database inserts, pre-existing accounts, mocks, provider login screens and health checks cannot establish successful customer registration.
+- If a required method is disabled, broken or unverified, report the release as incomplete. Record which steps passed, the blocker and the next corrective action. Never claim customer readiness while new users cannot register or sign in.
+- Document failures, causes, fixes, verification and prevention in the project error log. Keep unknown causes open and share verified, sanitized lessons in the cross-project troubleshooting log.
+- For Weekly Rabbit, follow Timer Tracker’s registration workflow. Test email signup, Sign up with Google and Continue with Google for a new user. Verify age and policy confirmations, account creation, goal creation, logging and Journal persistence after signing out and back in. Record the deployed revision and separate outcomes for each path.
+
+## Reuse the existing application across all features
+
+When creating an application based on an existing working application, reuse its established architecture, components, infrastructure patterns, security controls, account management, navigation, validation, recovery procedures and deployment conventions wherever applicable.
+
+Review the original implementation before writing replacement code. Identify which features genuinely require new implementations. Document material deviations and obtain approval before introducing unnecessary architectural changes.
+
+Preserve existing working functionality unless the user explicitly requests a change. Test the resulting application against the original application's relevant workflows.
