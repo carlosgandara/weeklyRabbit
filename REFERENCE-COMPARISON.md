@@ -2,9 +2,11 @@
 
 Reference revision `timer-tracker@1c993b68eb1c1171d420a5148ea8376fd8d5ed94`
 
-Reviewed tree `d57f6166310f886cba33a155093dfb7ca0f5e9e2af7e759d68813c9a46cad76d`
+Reviewed tree `22732726121fb60c471fc3aecef2e4e737523728bc1e4833848ffa96ed168942`
 
 ## Before editing
+
+December 14. Reviewed Timer Tracker templates/account.html and Weekly Rabbit's account template and mascot styling. The user requested a sign-in slogan and a rabbit riding a turtle in the existing colors. Replace only the sign-in mascot area, retaining the verification state, registration, recovery and sign-in controls.
 
 December 13 logging correction. The user requested one save per action and progress as 1 of 2 visits or 100 of 1,000. Timer Tracker static/js/app.js uses a pending submission and disables the control while saving. Apply that behavior to Weekly Rabbit forms and use a transactionally claimed submission ID for retries. Preserve existing entries. Keep Hobby and check the actual Brevo rejection after deployment.
 
@@ -25,6 +27,8 @@ Rebuild scope on December 13, 2026. Restore the reference profile, browser time 
 | Report | app.py and templates/time_report.html | reports.py | goals, brand | requested | User requested distinct goal units. Rank totals within each unit and retain period, CSV and print controls | tests/test_accounts.py |
 
 | Logging | static/js/app.js saveTimer pending save and disabled control | templates/log.html | goals | requested | User requested one entry for one visit and totals after logging | tests/test_week.py |
+
+| Sign-in artwork | templates/account.html mascot slot | templates/account.html | brand | requested | User requested a rabbit atop a turtle and a weekly goal slogan on login | tests/test_accounts.py |
 
 ## Verification
 

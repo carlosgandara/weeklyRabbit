@@ -30,7 +30,7 @@ def shared_sources(root: Path, reference: bool):
             'url_for("index")': 'url_for("home")',
             '{% from "_rabbit_scene.html" import rabbit_scene %}': "",
             "{{ rabbit_scene(dialogue=mode in ('Sign in', 'Register')) }}":
-                '<img src="/static/finish-rabbit.png" width="105" alt="">',
+                '{% if mode == \'Sign in\' %}{% include "_weekly_team.html" %}{% else %}<img src="/static/finish-rabbit.png" width="105" alt="">{% endif %}',
         }
         for src, dst in {"profile":"accounts.profile","change_password":"accounts.change_password",
                          "delete_profile":"accounts.delete_profile","export_database":"backups.backup",

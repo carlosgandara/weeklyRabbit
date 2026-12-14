@@ -205,3 +205,9 @@ nav{flex-wrap:wrap}
 @keyframes loading-clock { to { transform: rotate(1turn); } }
 :focus-visible { outline: 3px solid #823657; outline-offset: 3px; }
 .profile-page a.countdown-start{padding:.7rem 1rem;border-radius:10px;color:white}
+
+.account-mascot:has(.weekly-team) { width: 100%; }
+.weekly-team { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3vw, 18px); margin: 0 auto 12px; }
+.weekly-team img { width: clamp(72px, 26vw, 108px); height: auto; }
+.weekly-team p { margin: 0; text-align: left; font-size: clamp(.9rem, 3.8vw, 1rem); line-height: 1.35; }
+.weekly-team strong { display: block; color: #78354f; font-size: clamp(1.2rem, 5vw, 1.55rem); letter-spacing: -.03em; margin-bottom: 3px; }

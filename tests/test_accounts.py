@@ -41,6 +41,19 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(self.post("/login",email=email,password="Example123!").status_code,303)
         self.client.get("/")
 
+    def test_sign_in_mascot(self):
+        for path in ("/login", "/account/login"):
+            page = self.client.get(path).data
+            self.assertIn(b"/static/weekly-team.png", page)
+            self.assertIn(b"Slow is fast.", page)
+            self.assertIn(b"Weekly goals,", page)
+            self.assertIn(b"Continue with Google", page)
+            self.assertIn(b'name="password"', page)
+        for path in ("/register", "/forgot-password", "/reset-password", "/verify-email"):
+            self.assertNotIn(b"weekly-team.png", self.client.get(path).data)
+        with self.client.get("/static/weekly-team.png") as image:
+            self.assertEqual(image.mimetype, "image/png")
+
     def test_ownership(self):
         self.assertEqual(self.client.get("/").status_code,303)
         self.register()

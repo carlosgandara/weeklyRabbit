@@ -7,7 +7,7 @@
         <img class="rabbit-verification" src="{{ url_for('static', filename='finish-rabbit.png') }}" alt="" width="100" height="100">
         <span class="rabbit-envelope" aria-hidden="true">✉</span>
         {% else %}
-        <img src="/static/finish-rabbit.png" width="105" alt="">
+        {% if mode == 'Sign in' %}{% include "_weekly_team.html" %}{% else %}<img src="/static/finish-rabbit.png" width="105" alt="">{% endif %}
         {% endif %}
     </div>
     <h1>{{ mode }}</h1>
