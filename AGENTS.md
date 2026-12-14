@@ -82,3 +82,12 @@ When the user designates a working reference, treat it as the implementation bas
 
 Default to reuse. Before changing a reference-based application, maintain APPROVED-DIFFERENCES.md with the user's specific authorization for each exception. Silence, prior drift and agent recommendations do not grant approval. Block changes outside the list. Compare shared components, settings, routes, authentication, dependencies, navigation and workflows automatically. Keep source-based comparisons for shared implementations and regression tests for behavior.
 Before release, have a second agent independently inspect the actual candidate against the reference and approved list. The implementer cannot sign for that reviewer. Require a recorded decision tied to the reviewed source, evidence and findings. Re-review changed candidates. Block release on missing review, unresolved findings or unapproved differences. No agent may approve an exception on the user's behalf.
+
+## Cosmetic changes
+
+For presentation-only changes such as artwork, slogans, colors or spacing that leave behavior unchanged, use this narrower scope even when general release guidance calls for broader local checks.
+
+- Test only the affected component locally.
+- Visually inspect the rendered change. If blocked, report the visual check as unverified.
+- Have the independent reviewer inspect only the changed files. Do not repeat the full test suite.
+- Let mandatory deployment checks run automatically. Keep all release gates enabled and avoid duplicate manual runs.

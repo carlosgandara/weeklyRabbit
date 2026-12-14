@@ -2,9 +2,11 @@
 
 Reference revision `timer-tracker@1c993b68eb1c1171d420a5148ea8376fd8d5ed94`
 
-Reviewed tree `22732726121fb60c471fc3aecef2e4e737523728bc1e4833848ffa96ed168942`
+Reviewed tree `3568bf2a9e4f2c0784f471b465fab5214511560722938ca5d459d7037b4401d6`
 
 ## Before editing
+
+December 14 follow-up. Shorten the sign-in mascot copy to Slow is fast. Keep the decorative art and account form.
 
 December 14. Reviewed Timer Tracker templates/account.html and Weekly Rabbit's account template and mascot styling. The user requested a sign-in slogan and a rabbit riding a turtle in the existing colors. Replace only the sign-in mascot area, retaining the verification state, registration, recovery and sign-in controls.
 

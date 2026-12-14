@@ -46,7 +46,9 @@ class AccountTests(unittest.TestCase):
             page = self.client.get(path).data
             self.assertIn(b"/static/weekly-team.png", page)
             self.assertIn(b"Slow is fast.", page)
-            self.assertIn(b"Weekly goals,", page)
+            self.assertNotIn(b"Weekly goals,", page)
+            self.assertNotIn(b"one step at a time", page)
+            self.assertNotIn(b"A rabbit riding", page)
             self.assertIn(b"Continue with Google", page)
             self.assertIn(b'name="password"', page)
         for path in ("/register", "/forgot-password", "/reset-password", "/verify-email"):

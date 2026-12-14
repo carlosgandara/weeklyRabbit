@@ -1,19 +1,11 @@
-# Independent sign-in artwork review, December 14, 2026
+# Independent cosmetic review, December 14, 2026
 
 Reviewer: independent_review
 Decision: pass
-Source: 22732726121fb60c471fc3aecef2e4e737523728bc1e4833848ffa96ed168942
-Comparison: b07f3c755396fb88f15f8d2e3ae3d946762eb5f2095388b20f3ebf933d2bfa10
+Source: 3568bf2a9e4f2c0784f471b465fab5214511560722938ca5d459d7037b4401d6
+Comparison: 58fb9cb52f18b031353593b60e1686e7d53ba46b528b9ac779d72d1d24af82f2
 Open blockers: none
 
-## Source review
+Reviewed the six staged files. The sign-in mascot keeps the same decorative image with empty alternative text and displays only “Slow is fast.” The single revised test checks that both login URLs omit the previous supporting copy and retain the image, Google action and password input. The protected hash change covers only this template. The comparison records the requested scope.
 
-Compared the staged change against the brand exception in APPROVED-DIFFERENCES.md and Timer Tracker's templates/account.html mascot slot. Independently recomputed all 24 shared source hashes against the working reference. All matched. The adjusted substitution is limited to the requested sign-in mascot slot. The sign-in controls, server authentication, storage and deployment settings are unchanged.
-
-Inspected the PNG showing a rabbit riding a turtle. The partial includes descriptive alternative text and a weekly goals slogan. The added CSS targets the new mascot and its container. The email confirmation state takes precedence over the sign-in artwork.
-
-## Verification scope
-
-All 25 local application tests and six release-check tests passed. The regression test checked both login URLs, the password field, Google action, slogan and PNG response. Registration, forgotten password, password reset and verification pages exclude the new artwork.
-
-This decision covers the staged source only. Final CI, the deployed asset and visual layout in a browser still need verification. Email delivery and Google callback testing remain outside this approval.
+The updated guidance limits local checks for cosmetic changes while preserving mandatory automated release checks. No application tests were repeated. Browser access was denied, so rendered appearance remains unverified. This decision covers the staged source and documentation only.
